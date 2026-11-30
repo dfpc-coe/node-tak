@@ -258,7 +258,10 @@ export default class TAK extends EventEmitter {
                             this.emit('cot', cot);
                         }
                     } catch (e) {
-                        console.error('Error parsing', e, data.toString());
+                        console.error(
+                            `Error parsing CoT: ${e instanceof Error ? e.message : String(e)}`,
+                            result.event,
+                        );
                     }
 
                     buff = result.remainder;

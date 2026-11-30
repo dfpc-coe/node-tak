@@ -12,6 +12,15 @@
 
 ### Pending
 
+### v12.39.0 - 2026-11-30
+
+- :tada: Add `Files.metadata()` for the File Manager list (`/Marti/api/files/metadata`) with `mission`, `missionFiles` (TAK Server 5.9), `missionPackage`, `name`, sort & paging filters
+- :rocket: `Files.count()` accepts `mission` & `missionPackage` filters
+- :bug: `Mission.children()` returns an empty list instead of throwing when TAK Server responds with a 404 for a mission without children
+- :rocket: `Mission.parent()` returns `null` instead of throwing a 404 when the mission has no parent
+- :rocket: `Mission.setParent()` returns `void` & rejects a mission being set as its own parent, which TAK Server would otherwise accept
+- :bug: Log only the CoT that failed to parse instead of the entire socket chunk
+
 ### v12.38.0 - 2026-11-21
 
 - :arrow_up: Migrate to OXLint from ESLint and fix surfaced errors

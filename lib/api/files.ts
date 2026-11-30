@@ -29,6 +29,43 @@ export const TAKList_Content = TAKList(Type.Object({
     size: Type.Integer(),
 }));
 
+/** A File as described by the TAK Server File Manager - every value is a string */
+export const FileMetadata = Type.Object({
+    Name: Type.String(),
+    Hash: Type.String(),
+    /** Human readable & rounded down, ie: `12kB` */
+    Size: Type.String(),
+    Time: Type.String(),
+    User: Type.Optional(Type.String()),
+    Creator: Type.Optional(Type.String()),
+    MimeType: Type.Optional(Type.String()),
+    Tool: Type.Optional(Type.String()),
+    /** Comma separated */
+    Keywords: Type.String(),
+    /** Comma separated Group names */
+    Groups: Type.String(),
+    /** ISO 8601 without a timezone or `none` */
+    Expiration: Type.String(),
+});
+
+export const TAKList_FileMetadata = TAKList(FileMetadata);
+
+export const FileMetadataQuery = Type.Object({
+    /** Only Files attached to the Mission with this name */
+    mission: Type.Optional(Type.String()),
+    /** Only Files attached to at least one Mission - TAK Server >= 5.9, older servers ignore it and return every File */
+    missionFiles: Type.Optional(Type.Boolean()),
+    /** Only Data Packages - ignored when `mission` or `missionFiles` is set */
+    missionPackage: Type.Optional(Type.Boolean()),
+    /** Case sensitive substring of the File name */
+    name: Type.Optional(Type.String()),
+    sort: Type.Optional(Type.Union([Type.Literal('name'), Type.Literal('updateTime'), Type.Literal('size')])),
+    ascending: Type.Optional(Type.Boolean()),
+    /** Zero indexed - only applied alongside `limit` */
+    page: Type.Optional(Type.Integer({ minimum: 0 })),
+    limit: Type.Optional(Type.Integer({ minimum: 1 })),
+});
+
 export const Config = Type.Object({
     uploadSizeLimit: Type.Integer()
 })
@@ -40,10 +77,31 @@ export default class FileCommands extends Commands {
             params: Type.Object({}),
             query: Type.Object({}),
             formats: [ CommandOutputFormat.JSON ]
+        },
+        metadata: {
+            description: 'List Files through the File Manager',
+            params: Type.Object({}),
+            query: FileMetadataQuery,
+            formats: [ CommandOutputFormat.JSON ]
         }
     }
 
     async cli(args: ParsedArgs): Promise<object | string> {
+        if (args._[3] === 'metadata') {
+            const list = await this.metadata({
+                mission: typeof args.mission === 'string' ? args.mission : undefined,
+                missionFiles: args.missionFiles === true || args.missionFiles === 'true' || undefined,
+                missionPackage: args.missionPackage === true || args.missionPackage === 'true' || undefined,
+                name: typeof args.name === 'string' ? args.name : undefined,
+            });
+
+            if (args.format === 'json') return list;
+
+            return list.data.map((data) => {
+                return `${data.Hash} ${data.Name}`;
+            }).join('\n');
+        }
+
         if (args._[3] === 'list') {
             const list = await this.list();
 
@@ -59,6 +117,23 @@ export default class FileCommands extends Commands {
 
     async list(): Promise<Static<typeof TAKList_Content>> {
         const url = new URL(`/Marti/api/sync/search`, this.api.url);
+
+        return typed(await this.api.fetch(url, {
+            method: 'GET'
+        }));
+    }
+
+    /**
+     * List Files through the File Manager, optionally limited to those attached to a Mission
+     *
+     * Files are filtered by the Groups of the caller alone - access to the Mission itself is not checked
+     */
+    async metadata(query: Static<typeof FileMetadataQuery> = {}): Promise<Static<typeof TAKList_FileMetadata>> {
+        const url = new URL('/Marti/api/files/metadata', this.api.url);
+
+        for (const [key, value] of Object.entries(query)) {
+            if (value !== undefined) url.searchParams.append(key, String(value));
+        }
 
         return typed(await this.api.fetch(url, {
             method: 'GET'
@@ -206,8 +281,12 @@ export default class FileCommands extends Commands {
     }
 
     // oxlint-disable-next-line typescript/no-explicit-any
-    async count(): Promise<any> {
+    async count(query: { mission?: string; missionPackage?: boolean } = {}): Promise<any> {
         const url = new URL('/Marti/api/files/metadata/count', this.api.url);
+
+        for (const [key, value] of Object.entries(query)) {
+            if (value !== undefined) url.searchParams.append(key, String(value));
+        }
 
         return this.api.fetch(url, {
             method: 'GET'

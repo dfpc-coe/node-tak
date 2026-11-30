@@ -373,8 +373,8 @@ test('Mission.parent uses the name parent endpoint and unwraps the mission', asy
         assert.ok(captured);
         assert.equal(captured.method, 'GET');
         assert.equal(captured.path, '/Marti/api/missions/child%201/parent');
-        assert.equal(parent.name, 'parent-1');
-        assert.equal(parent.description, '');
+        assert.equal(parent?.name, 'parent-1');
+        assert.equal(parent?.description, '');
     } finally {
         Client.prototype.request = originalRequest;
     }
@@ -406,7 +406,172 @@ test('Mission.parent resolves a GUID to a name first', async () => {
             '/Marti/api/missions/guid/11111111-2222-3333-4444-555555555555',
             '/Marti/api/missions/child-1/parent'
         ]);
-        assert.equal(parent.name, 'parent-1');
+        assert.equal(parent?.name, 'parent-1');
+    } finally {
+        Client.prototype.request = originalRequest;
+    }
+});
+
+test('Mission.parent returns null when the mission has no parent', async () => {
+    Client.prototype.request = async function(): Promise<Dispatcher.ResponseData> {
+        return mockResponse(404, 'application/json', JSON.stringify({
+            status: 'NOT_FOUND', code: 404, message: 'Not Found: Parent mission not found'
+        }));
+    };
+
+    try {
+        const api = new TAKAPI(new URL('https://tak.example.com'), new APIAuthCertificate('cert', 'key'));
+
+        assert.equal(await api.Mission.parent('child-1'), null);
+    } finally {
+        Client.prototype.request = originalRequest;
+    }
+});
+
+test('Mission.parent rethrows a 404 for a missing mission', async () => {
+    Client.prototype.request = async function(): Promise<Dispatcher.ResponseData> {
+        return mockResponse(404, 'text/plain', '');
+    };
+
+    try {
+        const api = new TAKAPI(new URL('https://tak.example.com'), new APIAuthCertificate('cert', 'key'));
+
+        await assert.rejects(() => api.Mission.parent('missing'), (err: unknown) => {
+            assert.equal((err as { status?: number }).status, 404);
+            return true;
+        });
+    } finally {
+        Client.prototype.request = originalRequest;
+    }
+});
+
+test('Mission.children returns the child missions', async () => {
+    let captured: RequestArgs | undefined;
+
+    Client.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
+        captured = opts;
+        return mockResponse(200, 'application/json', JSON.stringify({
+            version: '3', type: 'Mission', nodeId: 'n', data: [{ name: 'child-1', guid: '22222222-2222-3333-4444-555555555555' }]
+        }));
+    };
+
+    try {
+        const api = new TAKAPI(new URL('https://tak.example.com'), new APIAuthCertificate('cert', 'key'));
+
+        const children = await api.Mission.children('11111111-2222-3333-4444-555555555555', { token: 'abc' });
+
+        assert.ok(captured);
+        assert.equal(captured.method, 'GET');
+        assert.equal(captured.path, '/Marti/api/missions/guid/11111111-2222-3333-4444-555555555555/children');
+        assert.equal(children.data.length, 1);
+        assert.equal(children.data[0].description, '');
+    } finally {
+        Client.prototype.request = originalRequest;
+    }
+});
+
+test('Mission.children returns an empty list when the mission has no children', async () => {
+    Client.prototype.request = async function(): Promise<Dispatcher.ResponseData> {
+        return mockResponse(404, 'application/json', JSON.stringify({
+            status: 'NOT_FOUND', code: 404,
+            message: 'Not Found: Child missions not found for parent mission guid 11111111-2222-3333-4444-555555555555'
+        }));
+    };
+
+    try {
+        const api = new TAKAPI(new URL('https://tak.example.com'), new APIAuthCertificate('cert', 'key'));
+
+        const children = await api.Mission.children('11111111-2222-3333-4444-555555555555');
+
+        assert.deepEqual(children.data, []);
+    } finally {
+        Client.prototype.request = originalRequest;
+    }
+});
+
+test('Mission.children rethrows a 404 for a missing mission', async () => {
+    Client.prototype.request = async function(): Promise<Dispatcher.ResponseData> {
+        return mockResponse(404, 'text/plain', '');
+    };
+
+    try {
+        const api = new TAKAPI(new URL('https://tak.example.com'), new APIAuthCertificate('cert', 'key'));
+
+        await assert.rejects(() => api.Mission.children('missing'), (err: unknown) => {
+            assert.equal((err as { status?: number }).status, 404);
+            return true;
+        });
+    } finally {
+        Client.prototype.request = originalRequest;
+    }
+});
+
+test('Mission.setParent uses the guid endpoint and returns void', async () => {
+    let captured: RequestArgs | undefined;
+
+    Client.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
+        captured = opts;
+        return mockResponse(200, 'text/plain', '');
+    };
+
+    try {
+        const api = new TAKAPI(new URL('https://tak.example.com'), new APIAuthCertificate('cert', 'key'));
+
+        // oxlint-disable-next-line typescript/no-confusing-void-expression
+        const res = await api.Mission.setParent(
+            '11111111-2222-3333-4444-555555555555',
+            '22222222-2222-3333-4444-555555555555'
+        );
+
+        assert.equal(res, undefined);
+        assert.ok(captured);
+        assert.equal(captured.method, 'PUT');
+        assert.equal(
+            captured.path,
+            '/Marti/api/missions/guid/11111111-2222-3333-4444-555555555555/parent/guid/22222222-2222-3333-4444-555555555555'
+        );
+    } finally {
+        Client.prototype.request = originalRequest;
+    }
+});
+
+test('Mission.setParent uses the name endpoint when both are names', async () => {
+    let captured: RequestArgs | undefined;
+
+    Client.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
+        captured = opts;
+        return mockResponse(200, 'text/plain', '');
+    };
+
+    try {
+        const api = new TAKAPI(new URL('https://tak.example.com'), new APIAuthCertificate('cert', 'key'));
+
+        await api.Mission.setParent('child 1', 'parent 1');
+
+        assert.ok(captured);
+        assert.equal(captured.path, '/Marti/api/missions/child%201/parent/parent%201');
+    } finally {
+        Client.prototype.request = originalRequest;
+    }
+});
+
+test('Mission.setParent rejects a mission as its own parent without a request', async () => {
+    let called = false;
+
+    Client.prototype.request = async function(): Promise<Dispatcher.ResponseData> {
+        called = true;
+        return mockResponse(200, 'text/plain', '');
+    };
+
+    try {
+        const api = new TAKAPI(new URL('https://tak.example.com'), new APIAuthCertificate('cert', 'key'));
+
+        await assert.rejects(() => api.Mission.setParent('Mission-1', 'mission-1 '), (err: unknown) => {
+            assert.equal((err as { status?: number }).status, 400);
+            return true;
+        });
+
+        assert.equal(called, false);
     } finally {
         Client.prototype.request = originalRequest;
     }

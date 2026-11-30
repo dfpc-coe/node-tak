@@ -495,6 +495,9 @@ export default class MissionCommands extends Commands {
     /**
      * Return children associated with this mission
      *
+     * TAK Server responds with a 404 when the mission has no children,
+     * which is returned here as an empty list.
+     *
      * {@link https://docs.tak.gov/api/takserver/redoc#tag/mission-api/operation/getChildren TAK Server Docs}.
      */
     async children(
@@ -505,14 +508,29 @@ export default class MissionCommands extends Commands {
             ? new URL(`/Marti/api/missions/guid/${encodeURIComponent(name)}/children`, this.api.url)
             : new URL(`/Marti/api/missions/${this.#encodeName(name)}/children`, this.api.url);
 
-        return typed(await this.api.fetch(url, {
-            method: 'GET',
-            headers: this.#headers(opts)
-        }));
+        try {
+            const res: Static<typeof TAKList_Mission> = typed(await this.api.fetch(url, {
+                method: 'GET',
+                headers: this.#headers(opts)
+            }));
+
+            res.data = res.data.map((mission) => this.#stdMission(mission));
+
+            return res;
+        } catch (err) {
+            if (err instanceof Err && err.status === 404 && /Child missions not found/i.test(err.message)) {
+                return { version: '3', type: 'Mission', data: [] };
+            }
+
+            throw err;
+        }
     }
 
     /**
      * Set the parent mission for a child mission
+     *
+     * TAK Server only checks MISSION_WRITE on the child, so `opts.token` is the child's token.
+     * It does not reject cycles deeper than a mission being its own parent, which is rejected here.
      *
      * {@link https://docs.tak.gov/api/takserver/redoc#tag/mission-api/operation/setParent TAK Server Docs}.
      */
@@ -520,50 +538,66 @@ export default class MissionCommands extends Commands {
         child: string,
         parent: string,
         opts?: Static<typeof MissionOptions>
-        // oxlint-disable-next-line typescript/no-explicit-any
-    ): Promise<any> {
+    ): Promise<void> {
+        if (child.trim().toLowerCase() === parent.trim().toLowerCase()) {
+            throw new Err(400, null, 'A Mission cannot be its own parent');
+        }
+
         if (this.#isGUID(child) || this.#isGUID(parent)) {
             const childGuid = this.#isGUID(child) ? child : (await this.get(child, {}, opts)).guid;
-            const parentGuid = this.#isGUID(parent) ? parent : (await this.get(parent, {}, opts)).guid;
+            const parentGuid = this.#isGUID(parent) ? parent : (await this.get(parent, {})).guid;
+
+            if (childGuid.toLowerCase() === parentGuid.toLowerCase()) {
+                throw new Err(400, null, 'A Mission cannot be its own parent');
+            }
 
             const url = new URL(`/Marti/api/missions/guid/${encodeURIComponent(childGuid)}/parent/guid/${encodeURIComponent(parentGuid)}`, this.api.url);
 
-            return this.api.fetch(url, {
+            await this.api.fetch(url, {
                 method: 'PUT',
                 headers: this.#headers(opts)
             });
+
+            return;
         }
 
         const url = new URL(`/Marti/api/missions/${this.#encodeName(child)}/parent/${this.#encodeName(parent)}`, this.api.url);
 
-        return this.api.fetch(url, {
+        await this.api.fetch(url, {
             method: 'PUT',
             headers: this.#headers(opts)
         });
     }
 
     /**
-     * Return the parent mission of a child mission
+     * Return the parent mission of a child mission, or null when it has none
      *
      * TAK Server only exposes this by name, so a GUID is resolved to a name first.
-     * Throws a 404 when the mission has no parent.
      *
      * {@link https://docs.tak.gov/api/takserver/redoc#tag/mission-api/operation/getParent TAK Server Docs}.
      */
     async parent(
         name: string,
         opts?: Static<typeof MissionOptions>
-    ): Promise<Static<typeof Mission>> {
+    ): Promise<Static<typeof Mission> | null> {
         const missionName = this.#isGUID(name) ? (await this.get(name, {}, opts)).name : name;
 
         const url = new URL(`/Marti/api/missions/${this.#encodeName(missionName)}/parent`, this.api.url);
 
-        const res: Static<typeof TAKItem_Mission> = typed(await this.api.fetch(url, {
-            method: 'GET',
-            headers: this.#headers(opts)
-        }));
+        try {
+            const res: Static<typeof TAKItem_Mission> = typed(await this.api.fetch(url, {
+                method: 'GET',
+                headers: this.#headers(opts)
+            }));
 
-        return this.#stdMission(res.data);
+            return this.#stdMission(res.data);
+        } catch (err) {
+            if (err instanceof Err && err.status === 404 && /Parent mission not found/i.test(err.message)) {
+                return null;
+            }
+
+            throw err;
+        }
     }
 
     /**
