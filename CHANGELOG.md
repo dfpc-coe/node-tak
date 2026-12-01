@@ -12,6 +12,10 @@
 
 ### Pending
 
+### v12.39.1 - 2026-12-01
+
+- :bug: `Video.create()` & `Video.update()` write feeds that survive TAK Server's legacy `/Marti/vcm` conversion used by ATAK & iTAK: the default port is made explicit (no more `-1`), the query string (ie: SRT `streamid`) is escaped into the path, and `networkTimeout`, `rtspReliable` & `ignoreEmbeddedKLV` are defaulted. `Video.list()` & `Video.get()` reverse the escaping
+
 ### v12.39.0 - 2026-11-30
 
 - :tada: Add `Files.metadata()` for the File Manager list (`/Marti/api/files/metadata`) with `mission`, `missionFiles` (TAK Server 5.9), `missionPackage`, `name`, sort & paging filters

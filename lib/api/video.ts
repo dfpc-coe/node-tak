@@ -3,12 +3,17 @@ import { Static, Type } from '@sinclair/typebox';
 import { randomUUID } from 'node:crypto';
 import Commands, { CommandOutputFormat, type ParsedArgs } from '../commands.js';
 import { typed } from '../utils/typed.js';
+import { encodeFeed, decodeConnection } from '../utils/video.js';
 
 export const FeedInput = Type.Object({
     uuid: Type.Optional(Type.String()),
     active: Type.Boolean({ default: true }),
     alias: Type.String(),
     url: Type.String(),
+    ignoreEmbeddedKLV: Type.Optional(Type.String()),
+    networkTimeout: Type.Optional(Type.String()),
+    bufferTime: Type.Optional(Type.String()),
+    rtspReliable: Type.Optional(Type.String()),
 });
 
 export const VideoConnectionCreateInput = Type.Object({
@@ -103,9 +108,13 @@ export default class VideoCommands extends Commands {
             }
         }
 
-        return typed<Static<typeof VideoConnectionList>>(await this.api.fetch(url, {
+        const list = typed<Static<typeof VideoConnectionList>>(await this.api.fetch(url, {
             method: 'GET'
         }));
+
+        for (const connection of list.videoConnections) decodeConnection(connection);
+
+        return list;
     }
 
     async update(
@@ -119,10 +128,7 @@ export default class VideoCommands extends Commands {
             method: 'PUT',
             body: {
                 ...connection,
-                feeds: connection.feeds.map((feed) => {
-                    if (!feed.uuid) feed.uuid = randomUUID();
-                    return feed;
-                })
+                feeds: connection.feeds.map(encodeFeed)
             }
         });
 
@@ -150,12 +156,7 @@ export default class VideoCommands extends Commands {
                 videoConnections: [{
                     uuid,
                     ...connection,
-                    feeds: connection.feeds.map((feed) => {
-                        return {
-                            uuid: randomUUID(),
-                            ...feed,
-                        }
-                    })
+                    feeds: connection.feeds.map(encodeFeed)
                 }]
             }
         });
@@ -168,9 +169,9 @@ export default class VideoCommands extends Commands {
     ): Promise<Static<typeof VideoConnection>> {
         const url = new URL(`/Marti/api/video/${encodeURIComponent(uid)}`, this.api.url);
 
-        return typed<Static<typeof VideoConnection>>(await this.api.fetch(url, {
+        return decodeConnection(typed<Static<typeof VideoConnection>>(await this.api.fetch(url, {
             method: 'GET'
-        }));
+        })));
     }
 
     async delete(
