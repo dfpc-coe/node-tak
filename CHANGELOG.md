@@ -12,6 +12,11 @@
 
 ### Pending
 
+### v12.40.0 - 2026-12-08
+
+- :bug: `Mission.create()` keeps the creator's `token` when `keywords` are given instead of dropping it with the keywords response
+- :rocket: Errors thrown for TAK Server's JSON error envelope (`{ status, code, message }`) carry the inner `message` instead of the raw JSON document
+
 ### v12.39.1 - 2026-12-01
 
 - :bug: `Video.create()` & `Video.update()` write feeds that survive TAK Server's legacy `/Marti/vcm` conversion used by ATAK & iTAK: the default port is made explicit (no more `-1`), the query string (ie: SRT `streamid`) is escaped into the path, and `networkTimeout`, `rtspReliable` & `ignoreEmbeddedKLV` are defaulted. `Video.list()` & `Video.get()` reverse the escaping

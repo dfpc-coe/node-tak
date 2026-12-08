@@ -1175,9 +1175,11 @@ export default class MissionCommands extends Commands {
         let mission = missions.data[0];
 
         if (body.keywords !== undefined) {
-            mission = await this.setKeywords(mission.name, body.keywords, {
-                token: mission.token
-            });
+            const token = mission.token;
+
+            mission = await this.setKeywords(mission.name, body.keywords, { token });
+
+            mission.token = token;
         }
 
         return this.#stdMission(mission);

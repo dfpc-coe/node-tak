@@ -249,7 +249,7 @@ export default class FileCommands extends Commands {
         contentType?: string;
         keywords: string[];
         creatorUid: string;
-        /** UID metadata - TAK clients treat a Mission file whose UID matches a map item as an attachment of that item */
+        /** UID of the file resource itself - TAK Server assigns a random UUID if omitted */
         uid?: string;
         latitude?: string;
         longitude?: string;

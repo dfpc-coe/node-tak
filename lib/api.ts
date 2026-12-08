@@ -236,7 +236,7 @@ export default class TAKAPI {
                     bdy = null;
                 }
 
-                const message = bdy || `Status Code: ${res.status}`;
+                const message = jsonErrorMessage(bdy) || bdy || `Status Code: ${res.status}`;
 
                 // TAK Server returns HTML error pages
                 if (isHTML(bdy)) throw new TAKServerError(res.status, bdy);
@@ -253,6 +253,23 @@ export default class TAKAPI {
             if (err instanceof Err) throw err;
             throw new Err(400, null, formatFetchError(err));
         }
+    }
+}
+
+/** Unwrap TAK Server's `{ status, code, message }` JSON error envelope */
+function jsonErrorMessage(body: string | null): string | undefined {
+    if (!body || !body.trimStart().startsWith('{')) return undefined;
+
+    try {
+        const parsed: unknown = JSON.parse(body);
+        if (!isPlainObject(parsed)) return undefined;
+
+        const { message } = typed<{ message?: unknown }>(parsed);
+        if (typeof message !== 'string') return undefined;
+
+        return message.replace(/^[\s:]+/, '').trim() || undefined;
+    } catch {
+        return undefined;
     }
 }
 

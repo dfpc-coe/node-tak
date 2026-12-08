@@ -40,7 +40,7 @@
         "@tak-ps/node-cot": "^14.52.0"
     },
     "devDependencies": {
-        "@inquirer/prompts": "^8.0.1",
+        "@inquirer/prompts": "^9.0.0",
         "@types/node": "^26.0.0",
         "@types/pem": "^1.14.4",
         "c8": "^12.0.0",

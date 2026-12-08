@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
+import Err from '@openaddresses/batch-error';
 import { Client } from 'undici';
 import type { Dispatcher } from 'undici';
 import TAKAPI from '../lib/api.js';
@@ -884,6 +885,107 @@ test('Mission.create trims the mission name before submitting it', async () => {
             captured.path.startsWith('/Marti/api/missions/CAIC%20Avalanche%20Forecast?'),
             `mission name must be trimmed in the request path, got: ${captured.path}`
         );
+    } finally {
+        Client.prototype.request = originalRequest;
+    }
+});
+
+test('Mission.create keeps the creator token when keywords are set', async () => {
+    const requests: RequestArgs[] = [];
+
+    const data = {
+        name: 'Protected',
+        description: '',
+        chatRoom: '',
+        baseLayer: '',
+        bbox: '',
+        path: '',
+        classification: '',
+        tool: 'public',
+        keywords: [] as string[],
+        creatorUid: 'creator-1',
+        createTime: '2026-11-05T21:54:52.177Z',
+        externalData: [],
+        feeds: [],
+        mapLayers: [],
+        defaultRole: { type: 'MISSION_SUBSCRIBER', permissions: ['MISSION_READ', 'MISSION_WRITE'] },
+        inviteOnly: false,
+        expiration: -1,
+        guid: '6840f919-76f1-4f46-a61c-46055ff0ed30',
+        uids: [],
+        contents: [],
+        passwordProtected: true
+    };
+
+    Client.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
+        requests.push(opts);
+
+        const mission = opts.method === 'POST'
+            ? { ...data, token: 'create-token' }
+            : { ...data, keywords: ['alpha'] };
+
+        return mockResponse(200, 'application/json', JSON.stringify({
+            version: '3',
+            type: 'Mission',
+            data: [mission],
+            nodeId: 'node-1'
+        }));
+    };
+
+    try {
+        const api = new TAKAPI(new URL('https://tak.example.com'), new APIAuthCertificate('cert', 'key'));
+
+        const mission = await api.Mission.create({
+            name: 'Protected',
+            creatorUid: 'creator-1',
+            password: 'secret',
+            keywords: ['alpha']
+        });
+
+        assert.equal(requests.length, 2);
+        assert.equal(requests[1].method, 'PUT');
+        assert.equal(requests[1].path, '/Marti/api/missions/Protected/keywords');
+        assert.equal((requests[1].headers as Record<string, string>).MissionAuthorization, 'Bearer create-token');
+        assert.deepEqual(mission.keywords, ['alpha']);
+        assert.equal(mission.token, 'create-token');
+    } finally {
+        Client.prototype.request = originalRequest;
+    }
+});
+
+test('TAK Server JSON error envelopes are unwrapped into the error message', async () => {
+    const bodies: Array<[string, string]> = [
+        [
+            '{"status":"FORBIDDEN","code":403,"message":": validateRoleAssignment failed! Illegal attempt to assign role MISSION_READONLY_SUBSCRIBER"}',
+            'validateRoleAssignment failed! Illegal attempt to assign role MISSION_READONLY_SUBSCRIBER'
+        ],
+        ['{"status":"FORBIDDEN","code":403}', '{"status":"FORBIDDEN","code":403}'],
+        ['Plain text failure', 'Plain text failure'],
+        ['', 'Status Code: 403']
+    ];
+
+    try {
+        const api = new TAKAPI(new URL('https://tak.example.com'), new APIAuthCertificate('cert', 'key'));
+
+        for (const [body, expected] of bodies) {
+            Client.prototype.request = async function(): Promise<Dispatcher.ResponseData> {
+                return mockResponse(403, 'application/json', body);
+            };
+
+            await assert.rejects(
+                api.Mission.setRole('mission-1', {
+                    clientUid: 'client-1',
+                    username: 'alice',
+                    role: MissionSubscriberRole.MISSION_READONLY_SUBSCRIBER
+                }),
+                (err: unknown) => {
+                    assert.ok(err instanceof Err);
+                    assert.equal(err.status, 403);
+                    assert.equal(err.message, expected);
+                    return true;
+                }
+            );
+        }
     } finally {
         Client.prototype.request = originalRequest;
     }
