@@ -12,6 +12,8 @@
 
 ### Pending
 
+### v12.41.0 - 2026-12-09
+
 - :rocket: Add `CoTCache` & the `cache` connection option so connections receiving the same events share a single parse
 
 ### v12.40.0 - 2026-12-08
