@@ -12,6 +12,8 @@
 
 ### Pending
 
+- :rocket: Add `CoTCache` & the `cache` connection option so connections receiving the same events share a single parse
+
 ### v12.40.0 - 2026-12-08
 
 - :bug: `Mission.create()` keeps the creator's `token` when `keywords` are given instead of dropping it with the keywords response
