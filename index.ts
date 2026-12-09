@@ -7,16 +7,15 @@ import tls from 'node:tls';
 
 import TAKAPI from './lib/api.js';
 import { TAKAuth } from './lib/auth.js';
+import { CoTCache } from './lib/cot-cache.js';
 import { Queue } from './lib/utils/queue.js';
 import { typed } from './lib/utils/typed.js';
 export * from './lib/auth.js';
+export * from './lib/cot-cache.js';
 export * from './lib/utils/html-error.js';
 
 // oxlint-disable-next-line eslint/no-control-regex
 export const REGEX_CONTROL = /[\u000B-\u001F\u007F-\u009F]/g;
-
-// Match <event .../> or <event> but not <events>
-export const REGEX_EVENT = /(<event[ >][\s\S]*?<\/event>)([\s\S]*)/;
 
 export interface PartialCoT {
     event: string;
@@ -73,6 +72,11 @@ export type TAKOptions = {
      *  (e.g., on incoming `'cot'` events). Does not affect the write pipeline. */
     cot?: CoTOptions;
 
+    /** Parse cache shared with other connections that receive the same
+     *  events. CoTs emitted by a connection with a cache are shared
+     *  instances and must be treated as read-only. */
+    cache?: CoTCache;
+
     /** Capacity of the ring buffer that sits between `write()` and `process()`.
      *  When the queue is full, `write()` yields via `setImmediate()` until
      *  `process()` drains space. Larger values allow more XML strings to be
@@ -124,6 +128,7 @@ export default class TAK extends EventEmitter {
     socketBatchSize: number;
 
     cotOptions: CoTOptions;
+    cache?: CoTCache;
 
     pingInterval?: ReturnType<typeof setTimeout>;
     client?: TLSSocket;
@@ -158,6 +163,7 @@ export default class TAK extends EventEmitter {
         this.socketBatchSize = isSet(opts.socketBatchSize) ? opts.socketBatchSize : DEFAULT_SOCKET_BATCH_SIZE;
 
         this.cotOptions = opts.cot ?? {};
+        this.cache = opts.cache;
 
         this.open = false;
         this.destroyed = false;
@@ -227,15 +233,20 @@ export default class TAK extends EventEmitter {
             const onData = async (data: Buffer): Promise<void> => {
                 if (client !== this.client) return;
                 // Eventually Parse ProtoBuf
-                buff = buff + data.toString();
+                buff = buff + data.toString().replaceAll(REGEX_CONTROL, '');
 
-                let result = TAK.findCoT(buff);
-                while (result && result.event) {
+                let offset = 0;
+                for (
+                    let result = TAK.nextCoT(buff, offset);
+                    result;
+                    result = TAK.nextCoT(buff, offset)
+                ) {
+                    offset = result.end;
+
                     try {
-                        const cot = CoTParser.from_xml(
-                            result.event,
-                            this.cotOptions,
-                        );
+                        const cot = this.cache
+                            ? this.cache.parse(result.event, this.cotOptions)
+                            : CoTParser.from_xml(result.event, this.cotOptions);
 
                         if (
                             cot.raw.event._attributes.type === 't-x-c-t-r'
@@ -263,11 +274,9 @@ export default class TAK extends EventEmitter {
                             result.event,
                         );
                     }
-
-                    buff = result.remainder;
-
-                    result = TAK.findCoT(buff);
                 }
+
+                if (offset) buff = buff.slice(offset);
             };
 
             client
@@ -493,14 +502,35 @@ export default class TAK extends EventEmitter {
     static findCoT(str: string): null | PartialCoT {
         str = str.replaceAll(REGEX_CONTROL, '');
 
-        // find first CoT
-        const match = str.match(REGEX_EVENT);
-        if (!match) return null;
+        const result = TAK.nextCoT(str);
+        if (!result) return null;
 
         return {
-            event: match[1],
-            remainder: match[2],
+            event: result.event,
+            remainder: str.slice(result.end),
         };
+    }
+
+    /**
+     * Find the first complete `<event>` at or after `offset`, returning it
+     * along with the index immediately following it
+     */
+    static nextCoT(str: string, offset = 0): null | { event: string; end: number } {
+        let start = str.indexOf('<event', offset);
+
+        // Match <event .../> or <event> but not <events>
+        while (start !== -1 && str[start + 6] !== ' ' && str[start + 6] !== '>') {
+            start = str.indexOf('<event', start + 6);
+        }
+
+        if (start === -1) return null;
+
+        const close = str.indexOf('</event>', start);
+        if (close === -1) return null;
+
+        const end = close + 8;
+
+        return { event: str.slice(start, end), end };
     }
 }
 

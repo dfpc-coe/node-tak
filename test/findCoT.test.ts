@@ -83,3 +83,16 @@ test('findCoT - mixed', () => {
         remainder: '\n<fake/>\n<event><detail remarks="I am remarks"/></event>',
     });
 });
+
+test('nextCoT - walks a buffer by offset', () => {
+    const buff = 'junk<events></events><event uid="a"></event>\n<event></event><event uid="c">';
+
+    const first = TAK.nextCoT(buff);
+    assert.deepEqual(first, { event: '<event uid="a"></event>', end: 44 });
+
+    const second = TAK.nextCoT(buff, first.end);
+    assert.deepEqual(second, { event: '<event></event>', end: 60 });
+
+    assert.equal(TAK.nextCoT(buff, second.end), null);
+    assert.equal(buff.slice(second.end), '<event uid="c">');
+});
