@@ -12,6 +12,10 @@
 
 ### Pending
 
+### v12.42.0 - 2026-12-10
+
+- :arrow_up: Update core deps 
+
 ### v12.41.0 - 2026-12-09
 
 - :rocket: Add `CoTCache` & the `cache` connection option so connections receiving the same events share a single parse
