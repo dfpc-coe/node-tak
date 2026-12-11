@@ -12,6 +12,10 @@
 
 ### Pending
 
+### v12.43.0 - 2026-12-11
+
+- :rocket: Update `node-cot` and default to extensions being parsed
+
 ### v12.42.0 - 2026-12-10
 
 - :arrow_up: Update core deps 

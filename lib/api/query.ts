@@ -52,7 +52,7 @@ export default class QueryCommands extends Commands {
         const cotstr = await this.single(uid);
 
         try {
-            return await CoTParser.to_geojson(CoTParser.from_xml(cotstr))
+            return await CoTParser.to_geojson(CoTParser.from_xml(cotstr), { extensions: true })
         } catch (err) {
             throw new Err(502, err instanceof Error ? err : new Error(String(err)), 'TAK Server returned an unparsable CoT for this UID');
         }
@@ -95,7 +95,7 @@ export default class QueryCommands extends Commands {
         if (!res.events.event || (Array.isArray(res.events.event) && res.events.event.length === 0)) return feats;
 
         for (const event of Array.isArray(res.events.event) ? res.events.event : [res.events.event] ) {
-            feats.push(await CoTParser.to_geojson(new CoT({ event })));
+            feats.push(await CoTParser.to_geojson(new CoT({ event }), { extensions: true }));
         }
 
         return feats;

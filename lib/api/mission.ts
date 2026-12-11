@@ -441,7 +441,7 @@ export default class MissionCommands extends Commands {
 
         for (const cot of res.cots) {
             try {
-                features.push(await CoTParser.to_geojson(cot));
+                features.push(await CoTParser.to_geojson(cot, { extensions: true }));
             } catch (err) {
                 invalid.push({
                     error: err instanceof Error ? err.message : String(err),
