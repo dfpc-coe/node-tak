@@ -12,6 +12,11 @@
 
 ### Pending
 
+### v12.44.0 - 2026-12-20
+
+- :tada: Add `CITrap` API for searching, reading, filing, updating and deleting reports filed with the TAK Reports (CI-TRAP) plugin
+- :tada: Add `ExCheck` API for checklist templates, running checklists, their tasks and Data Sync references
+
 ### v12.43.0 - 2026-12-11
 
 - :rocket: Update `node-cot` and default to extensions being parsed

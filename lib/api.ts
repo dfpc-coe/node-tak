@@ -21,6 +21,8 @@ import GroupCommands from './api/groups.js';
 import SubscriptionCommands from './api/subscriptions.js';
 import Video from './api/video.js';
 import Export from './api/export.js';
+import CITrap from './api/citrap.js';
+import ExCheck from './api/excheck.js';
 import UserManagement from './api/user-management.js';
 import Err from '@openaddresses/batch-error';
 import { TAKServerError, isHTML } from './utils/html-error.js';
@@ -104,6 +106,8 @@ export const CommandList: Record<string, keyof TAKAPI> = {
     group: 'Group',
     video: 'Video',
     export: 'Export',
+    citrap: 'CITrap',
+    excheck: 'ExCheck',
     query: 'Query',
     file: 'Files',
     'user-management': 'UserManagement'
@@ -137,6 +141,8 @@ export default class TAKAPI {
     Group: GroupCommands;
     Video: Video;
     Export: Export;
+    CITrap: CITrap;
+    ExCheck: ExCheck;
     Query: Query;
     Files: Files;
     UserManagement: UserManagement;
@@ -153,6 +159,8 @@ export default class TAKAPI {
         this.Certificate = new CertificateCommands(this);
         this.OAuth = new OAuth(this);
         this.Export = new Export(this);
+        this.CITrap = new CITrap(this);
+        this.ExCheck = new ExCheck(this);
         this.Iconsets = new Iconsets(this);
         this.Mission = new MissionCommands(this);
         this.MissionLog = new MissionLogCommands(this);
@@ -301,6 +309,8 @@ export {
     SubscriptionCommands as Subscription,
     Video,
     Export,
+    CITrap,
+    ExCheck,
     UserManagement,
     MissionSubscriberRole,
     MissionLayerType,
