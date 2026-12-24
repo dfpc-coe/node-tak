@@ -12,6 +12,11 @@
 
 ### Pending
 
+### v12.46.0 - 2026-12-24
+
+- :arrow_up: Update `@inquirer/prompts` to v10
+- :tada: `APIAuthCertificate` accepts an optional `{ ca, rejectUnauthorized }` to verify the TAK Server certificate. Verification remains off by default, matching `TAK.connect()`
+
 ### v12.45.0 - 2026-12-24
 
 - :arrow_up: Build & document with TypeScript 7 alone, replacing `typedoc` with `typedoc-ts7`

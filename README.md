@@ -120,3 +120,12 @@ const missions = await api.Mission.list(req.query);
 
 console.error(missions);
 ```
+
+The TAK Server certificate is not verified by default, as TAK Servers commonly use a private Certificate Authority.
+To verify it, pass the Certificate Authority and opt in:
+
+```js
+const api = await TAKAPI.init(url, new APIAuthCertificate(cert, key, { ca, rejectUnauthorized: true }));
+
+const tak = await TAK.connect(new URL('ssl://TAK SERVER & Port'), { cert, key, ca, rejectUnauthorized: true });
+```

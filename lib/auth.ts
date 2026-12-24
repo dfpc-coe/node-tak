@@ -96,14 +96,25 @@ export class APIAuthToken extends APIAuth {
     }
 }
 
+export type APIAuthCertificateOptions = {
+    /** PEM encoded Certificate Authority used to verify the TAK Server */
+    ca?: string;
+    /** Verify the TAK Server certificate - defaults to false */
+    rejectUnauthorized?: boolean;
+};
+
 export class APIAuthCertificate extends APIAuth {
     cert: string;
     key: string;
+    ca?: string;
+    rejectUnauthorized: boolean;
 
-    constructor(cert: string, key: string) {
+    constructor(cert: string, key: string, opts: APIAuthCertificateOptions = {}) {
         super();
         this.cert = cert;
         this.key = key;
+        this.ca = opts.ca;
+        this.rejectUnauthorized = opts.rejectUnauthorized ?? false;
     }
 
     // oxlint-disable-next-line typescript/no-explicit-any
@@ -114,7 +125,8 @@ export class APIAuthCertificate extends APIAuth {
             connect: {
                 key: this.key,
                 cert: this.cert,
-                rejectUnauthorized: false,
+                ca: this.ca,
+                rejectUnauthorized: this.rejectUnauthorized,
             }
         });
 
