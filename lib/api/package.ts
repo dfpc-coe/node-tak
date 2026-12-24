@@ -20,7 +20,10 @@ export const Package = Type.Object({
 export const ListInput = Type.Object({
     name: Type.Optional(Type.String()),
     tool: Type.Optional(Type.String()),
-    uid: Type.Optional(Type.String())
+    uid: Type.Optional(Type.String()),
+    /** Comma separated - Packages with at least one keyword matching one of these regular expressions */
+    keywords: Type.Optional(Type.String()),
+    mimetype: Type.Optional(Type.String())
 });
 
 /**

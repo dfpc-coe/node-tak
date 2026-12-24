@@ -27,7 +27,37 @@ export const TAKList_Content = TAKList(Type.Object({
     submitter: Type.String(),
     uid: Type.String(),
     size: Type.Integer(),
+    hash: Type.String(),
+    contentType: Type.Optional(Type.String()),
+    creatorUid: Type.Optional(Type.String()),
+    tool: Type.Optional(Type.String()),
+    latitude: Type.Optional(Type.Number()),
+    longitude: Type.Optional(Type.Number()),
+    altitude: Type.Optional(Type.Number()),
+    expiration: Type.Optional(Type.Integer()),
+    groups: Type.Optional(Type.Array(Type.String())),
 }));
+
+export const FileListInput = Type.Object({
+    /** Only Files attached to the Mission with exactly this name */
+    mission: Type.Optional(Type.String()),
+    /** Files with at least one keyword matching one of these regular expressions, ie: `missionpackage` for Data Packages */
+    keyword: Type.Optional(Type.Union([Type.Array(Type.String()), Type.String()])),
+    tool: Type.Optional(Type.String()),
+    hash: Type.Optional(Type.String()),
+    uid: Type.Optional(Type.String()),
+    /** Case insensitive regular expression */
+    name: Type.Optional(Type.String()),
+    mimetype: Type.Optional(Type.String()),
+    /** ISO 8601 */
+    startTime: Type.Optional(Type.String()),
+    /** ISO 8601 */
+    endTime: Type.Optional(Type.String()),
+    box: Type.Optional(Type.String()),
+    circle: Type.Optional(Type.String()),
+    minAltitude: Type.Optional(Type.Number()),
+    maxAltitude: Type.Optional(Type.Number()),
+});
 
 /** A File as described by the TAK Server File Manager - every value is a string */
 export const FileMetadata = Type.Object({
@@ -75,7 +105,7 @@ export default class FileCommands extends Commands {
         list: {
             description: 'List Files',
             params: Type.Object({}),
-            query: Type.Object({}),
+            query: FileListInput,
             formats: [ CommandOutputFormat.JSON ]
         },
         metadata: {
@@ -103,7 +133,11 @@ export default class FileCommands extends Commands {
         }
 
         if (args._[3] === 'list') {
-            const list = await this.list();
+            const list = await this.list({
+                mission: typeof args.mission === 'string' ? args.mission : undefined,
+                keyword: typeof args.keyword === 'string' ? args.keyword : undefined,
+                name: typeof args.name === 'string' ? args.name : undefined,
+            });
 
             if (args.format === 'json') return list;
 
@@ -115,8 +149,28 @@ export default class FileCommands extends Commands {
         throw new Error('Unsupported Subcommand');
     }
 
-    async list(): Promise<Static<typeof TAKList_Content>> {
+    /**
+     * Search Files, optionally limited to those attached to a Mission
+     *
+     * Files are filtered by the Groups of the caller alone - access to the Mission itself is not checked
+     */
+    async list(query: Static<typeof FileListInput> = {}): Promise<Static<typeof TAKList_Content>> {
         const url = new URL(`/Marti/api/sync/search`, this.api.url);
+
+        let q: keyof Static<typeof FileListInput>;
+        for (q in query) {
+            const value = query[q];
+
+            if (value === undefined) continue;
+
+            if (Array.isArray(value)) {
+                for (const v of value) {
+                    url.searchParams.append(q, v);
+                }
+            } else {
+                url.searchParams.append(q, String(value));
+            }
+        }
 
         return typed(await this.api.fetch(url, {
             method: 'GET'

@@ -314,8 +314,8 @@ export default class MissionLayerCommands extends Commands {
         // oxlint-disable-next-line typescript/no-explicit-any
     ): Promise<any> {
         const url = this.#isGUID(name)
-            ? new URL(`/Marti/api/missions/guid/${this.#encodeName(name)}/layers/${layer}/name`, this.api.url)
-            : new URL(`/Marti/api/missions/${this.#encodeName(name)}/layers/${layer}/name`, this.api.url);
+            ? new URL(`/Marti/api/missions/guid/${this.#encodeName(name)}/layers/${encodeURIComponent(layer)}/name`, this.api.url)
+            : new URL(`/Marti/api/missions/${this.#encodeName(name)}/layers/${encodeURIComponent(layer)}/name`, this.api.url);
 
         let q: keyof Static<typeof RenameInput>;
         for (q in query) {

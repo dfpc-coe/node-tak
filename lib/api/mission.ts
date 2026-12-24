@@ -108,12 +108,14 @@ export const Mission = Type.Object({
     chatRoom: Type.Optional(Type.String()),
     baseLayer: Type.Optional(Type.String()),
     bbox: Type.Optional(Type.String()),
+    boundingPolygon: Type.Optional(Type.String()),
     path: Type.Optional(Type.String()),
     classification: Type.Optional(Type.String()),
     tool: Type.String(),
     keywords: Type.Array(Type.String()),
     creatorUid: Type.Optional(Type.String()),
     createTime: Type.String(),
+    lastEdited: Type.Optional(Type.String()),
     externalData: Type.Array(Type.Unknown()),
     feeds: Type.Array(Type.Unknown()),
     mapLayers: Type.Array(Type.Unknown()),
@@ -239,21 +241,33 @@ export const MissionListInput = Type.Object({
 
     /**
      * When true, use `GET /Marti/api/pagedmissions` instead of `GET /Marti/api/missions`.
-     * Requires the TAK Server connector to have `enableNonAdminUI` (default true) - the
-     * remaining fields below are only honoured by the paged endpoint.
+     * Requires the TAK Server connector to have `enableNonAdminUI` (default true).
      *
      * Note: the paged endpoint defaults `passwordProtected` & `defaultRole` to `true`
      * server-side, whereas the unpaged endpoint defaults them to `false`.
      */
     paged: Type.Optional(Type.Boolean()),
-    page: Type.Optional(Type.Integer({ minimum: 0, description: 'Zero-indexed page number (default 0)' })),
-    pagesize: Type.Optional(Type.Integer({ minimum: 1, description: 'Missions per page (default 10)' })),
-    sort: Type.Optional(Type.String({ description: 'Mission column to sort by' })),
+    page: Type.Optional(Type.Integer({ minimum: 0, description: 'Zero-indexed page number (default 0) - the unpaged endpoint only applies it alongside `limit`' })),
+    sort: Type.Optional(Type.String({ description: 'Mission field to sort by - the unpaged endpoint accepts name, createTime, lastEdited, creatorUid, tool, description & expiration and rejects anything else' })),
     ascending: Type.Optional(Type.Boolean({ description: 'Sort direction (default true)' })),
     nameFilter: Type.Optional(Type.String({ description: 'Filter by mission name' })),
-    uidFilter: Type.Optional(Type.String({ description: 'Filter by mission uid' })),
-    keywordFilter: Type.Optional(Type.Union([Type.Array(Type.String()), Type.String()], { description: 'Filter by one or more mission keywords' })),
-    groupFilter: Type.Optional(Type.Union([Type.Array(Type.String()), Type.String()], { description: 'Filter by one or more mission groups' })),
+
+    pagesize: Type.Optional(Type.Integer({ minimum: 1, description: 'Missions per page (default 10) - paged endpoint only' })),
+    uidFilter: Type.Optional(Type.String({ description: 'Filter by mission uid - paged endpoint only' })),
+
+    limit: Type.Optional(Type.Integer({ minimum: 1, description: 'Missions per page - unpaged endpoint only, TAK Server >= 5.9' })),
+    keyword: Type.Optional(Type.Union([Type.Array(Type.String()), Type.String()], { description: 'Missions with at least one of these keywords - unpaged endpoint only, TAK Server >= 5.9' })),
+    group: Type.Optional(Type.Union([Type.Array(Type.String()), Type.String()], { description: 'Missions in at least one of these groups, limited to groups of the caller - unpaged endpoint only, TAK Server >= 5.9' })),
+    allGroups: Type.Optional(Type.Boolean({ description: 'Include missions in groups assigned to the caller that are not currently active - unpaged endpoint only, TAK Server >= 5.9' })),
+
+    keywordFilter: Type.Optional(Type.Union([Type.Array(Type.String()), Type.String()], { deprecated: true, description: 'Use `keyword`' })),
+    groupFilter: Type.Optional(Type.Union([Type.Array(Type.String()), Type.String()], { deprecated: true, description: 'Use `group`' })),
+});
+
+export const MissionCountInput = Type.Object({
+    passwordProtected: Type.Optional(Type.Boolean()),
+    defaultRole: Type.Optional(Type.Boolean()),
+    tool: Type.Optional(Type.String())
 });
 
 export const MissionCreateInput = Type.Object({
@@ -932,14 +946,25 @@ export default class MissionCommands extends Commands {
     /**
      * List missions in currently active channels
      *
-     * Pass `paged: true` to use the paged endpoint (`GET /Marti/api/pagedmissions`) which
-     * additionally supports `page`, `pagesize`, `sort`, `ascending`, `nameFilter`, `uidFilter`,
-     * `keywordFilter` & `groupFilter`.
+     * The unpaged endpoint (`GET /Marti/api/missions`) supports `limit`, `page`, `sort`, `ascending`,
+     * `nameFilter`, `keyword`, `group` & `allGroups` from TAK Server 5.9. Older servers ignore them
+     * and return every mission.
+     *
+     * Pass `paged: true` to use the paged endpoint (`GET /Marti/api/pagedmissions`) which supports
+     * `page`, `pagesize`, `sort`, `ascending`, `nameFilter` & `uidFilter`. It cannot filter by
+     * keyword or group, so combining those with `paged` is rejected.
      *
      * {@link https://docs.tak.gov/api/takserver/redoc#tag/mission-api/operation/getAllMissions_1 TAK Server Docs}.
      */
     async list(query: Static<typeof MissionListInput>): Promise<Static<typeof TAKList_Mission>> {
-        const { paged, ...params } = query;
+        const { paged, keywordFilter, groupFilter, ...params } = query;
+
+        params.keyword ??= keywordFilter;
+        params.group ??= groupFilter;
+
+        if (paged && (params.keyword !== undefined || params.group !== undefined)) {
+            throw new Err(400, null, 'The paged Mission list cannot filter by keyword or group');
+        }
 
         const url = paged
             ? new URL('/Marti/api/pagedmissions', this.api.url)
@@ -952,8 +977,6 @@ export default class MissionCommands extends Commands {
             if (value === undefined) continue;
 
             if (Array.isArray(value)) {
-                // `keywordFilter` & `groupFilter` are repeatable
-                // (eg `?keywordFilter=a&keywordFilter=b`).
                 for (const v of value) {
                     url.searchParams.append(q, v);
                 }
@@ -969,6 +992,28 @@ export default class MissionCommands extends Commands {
         missions.data = missions.data.map((mission) => this.#stdMission(mission));
 
         return missions;
+    }
+
+    /**
+     * Count missions regardless of the groups of the caller
+     *
+     * Defaults `passwordProtected` & `defaultRole` to `true` server-side, matching the paged list
+     */
+    async count(query: Static<typeof MissionCountInput> = {}): Promise<number> {
+        const url = new URL('/Marti/api/missioncount', this.api.url);
+
+        let q: keyof Static<typeof MissionCountInput>;
+        for (q in query) {
+            if (query[q] !== undefined) {
+                url.searchParams.append(q, String(query[q]));
+            }
+        }
+
+        const res: { data: number } = typed(await this.api.fetch(url, {
+            method: 'GET'
+        }));
+
+        return res.data;
     }
 
     /**

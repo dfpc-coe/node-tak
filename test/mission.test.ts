@@ -249,7 +249,7 @@ test('Mission.list with paged: true uses the pagedmissions endpoint', async () =
     }
 });
 
-test('Mission.list serializes keywordFilter & groupFilter as repeated params', async () => {
+test('Mission.list sends limit, keyword, group & allGroups to the unpaged endpoint', async () => {
     let captured: RequestArgs | undefined;
 
     Client.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
@@ -263,17 +263,92 @@ test('Mission.list serializes keywordFilter & groupFilter as repeated params', a
         const api = new TAKAPI(new URL('https://tak.example.com'), new APIAuthCertificate('cert', 'key'));
 
         await api.Mission.list({
-            paged: true,
+            limit: 25,
+            page: 1,
+            sort: 'lastEdited',
+            ascending: false,
+            keyword: ['fire', 'flood'],
+            group: '__ANON__',
+            allGroups: true
+        });
+
+        assert.ok(captured);
+        assert.equal(
+            captured.path,
+            '/Marti/api/missions?limit=25&page=1&sort=lastEdited&ascending=false&keyword=fire&keyword=flood&group=__ANON__&allGroups=true'
+        );
+    } finally {
+        Client.prototype.request = originalRequest;
+    }
+});
+
+test('Mission.list sends the deprecated keywordFilter & groupFilter as keyword & group', async () => {
+    let captured: RequestArgs | undefined;
+
+    Client.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
+        captured = opts;
+        return mockResponse(200, 'application/json', JSON.stringify({
+            version: '3', type: 'Mission', data: []
+        }));
+    };
+
+    try {
+        const api = new TAKAPI(new URL('https://tak.example.com'), new APIAuthCertificate('cert', 'key'));
+
+        await api.Mission.list({
             keywordFilter: ['fire', 'flood'],
             groupFilter: '__ANON__'
         });
 
         assert.ok(captured);
-        assert.equal(captured.method, 'GET');
-        assert.equal(
-            captured.path,
-            '/Marti/api/pagedmissions?keywordFilter=fire&keywordFilter=flood&groupFilter=__ANON__'
+        assert.equal(captured.path, '/Marti/api/missions?keyword=fire&keyword=flood&group=__ANON__');
+    } finally {
+        Client.prototype.request = originalRequest;
+    }
+});
+
+test('Mission.list rejects keyword & group filters on the paged endpoint without a request', async () => {
+    let called = false;
+
+    Client.prototype.request = async function(): Promise<Dispatcher.ResponseData> {
+        called = true;
+        return mockResponse(200, 'application/json', JSON.stringify({ version: '3', type: 'Mission', data: [] }));
+    };
+
+    try {
+        const api = new TAKAPI(new URL('https://tak.example.com'), new APIAuthCertificate('cert', 'key'));
+
+        await assert.rejects(
+            api.Mission.list({ paged: true, keywordFilter: ['fire'] }),
+            (err: unknown) => err instanceof Err && err.status === 400
         );
+        await assert.rejects(
+            api.Mission.list({ paged: true, group: '__ANON__' }),
+            (err: unknown) => err instanceof Err && err.status === 400
+        );
+
+        assert.equal(called, false);
+    } finally {
+        Client.prototype.request = originalRequest;
+    }
+});
+
+test('Mission.count unwraps the mission count', async () => {
+    let captured: RequestArgs | undefined;
+
+    Client.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
+        captured = opts;
+        return mockResponse(200, 'application/json', JSON.stringify({
+            version: '3', type: 'Mission', data: 42
+        }));
+    };
+
+    try {
+        const api = new TAKAPI(new URL('https://tak.example.com'), new APIAuthCertificate('cert', 'key'));
+
+        assert.equal(await api.Mission.count({ tool: 'public' }), 42);
+        assert.ok(captured);
+        assert.equal(captured.path, '/Marti/api/missioncount?tool=public');
     } finally {
         Client.prototype.request = originalRequest;
     }

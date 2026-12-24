@@ -133,6 +133,29 @@ test('MissionLayer.setParent omits parentUid to move a layer to the mission root
     }
 });
 
+test('MissionLayer.rename & MissionLog.delete encode the identifier in the path', async () => {
+    const paths: string[] = [];
+
+    Client.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
+        paths.push(opts.path);
+        return mockResponse(200, 'text/plain', '');
+    };
+
+    try {
+        const api = new TAKAPI(new URL('https://tak.example.com'), new APIAuthCertificate('cert', 'key'));
+
+        await api.MissionLayer.rename('mission-1', '../role', { name: 'Renamed', creatorUid: 'alice' });
+        await api.MissionLog.delete('../../mission-1');
+
+        assert.deepEqual(paths, [
+            '/Marti/api/missions/mission-1/layers/..%2Frole/name?name=Renamed&creatorUid=alice',
+            '/Marti/api/missions/logs/entries/..%2F..%2Fmission-1'
+        ]);
+    } finally {
+        Client.prototype.request = originalRequest;
+    }
+});
+
 test('MissionLayer.list uses the guid layers endpoint for GUID missions', async () => {
     let captured: RequestArgs | undefined;
 

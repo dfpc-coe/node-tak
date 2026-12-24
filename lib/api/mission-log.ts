@@ -71,7 +71,7 @@ export default class MissionLogCommands extends Commands {
         log: string,
         opts?: Static<typeof MissionOptions>
     ): Promise<void> {
-        const url = new URL(`/Marti/api/missions/logs/entries/${log}`, this.api.url);
+        const url = new URL(`/Marti/api/missions/logs/entries/${encodeURIComponent(log)}`, this.api.url);
 
         await this.api.fetch(url, {
             method: 'DELETE',

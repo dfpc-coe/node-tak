@@ -12,6 +12,17 @@
 
 ### Pending
 
+### v12.45.0 - 2026-12-24
+
+- :arrow_up: Build & document with TypeScript 7 alone, replacing `typedoc` with `typedoc-ts7`
+- :bug: `Mission.list()` no longer sends `keywordFilter` & `groupFilter`, which no TAK Server endpoint reads. They are deprecated aliases of `keyword` & `group` and are rejected alongside `paged: true`, as the paged endpoint cannot filter by either
+- :rocket: `Mission.list()` accepts the TAK Server 5.9 `limit`, `page`, `sort`, `ascending`, `nameFilter`, `keyword`, `group` & `allGroups` filters on the unpaged endpoint
+- :tada: Add `Mission.count()` (`/Marti/api/missioncount`)
+- :rocket: `Mission` gains `lastEdited` & `boundingPolygon`
+- :rocket: `Files.list()` accepts `mission`, `keyword`, `tool`, `hash`, `uid`, `name`, `mimetype`, time, spatial & altitude filters and types `hash`, `creatorUid`, `tool`, `contentType`, `expiration`, `groups` & location on each result
+- :rocket: `Package.list()` accepts `keywords` & `mimetype` filters
+- :bug: `MissionLog.delete()` & `MissionLayer.rename()` encode the log ID & layer UID in the request path
+
 ### v12.44.0 - 2026-12-20
 
 - :tada: Add `CITrap` API for searching, reading, filing, updating and deleting reports filed with the TAK Reports (CI-TRAP) plugin

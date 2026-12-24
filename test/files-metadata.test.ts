@@ -85,3 +85,22 @@ test('Files.count filters by Mission name', async () => {
 
     assert.equal(requests[0].path, '/Marti/api/files/metadata/count?mission=Test+Mission');
 });
+
+test('Files.list searches every File without filters', async () => {
+    const { requests } = await capture(JSON.stringify({ version: '3', type: 'Resource', data: [] }), (api) => api.Files.list());
+
+    assert.equal(requests.length, 1);
+    assert.equal(requests[0].path, '/Marti/api/sync/search');
+});
+
+test('Files.list filters Data Packages attached to a Mission', async () => {
+    const { requests } = await capture(JSON.stringify({ version: '3', type: 'Resource', data: [] }), (api) => api.Files.list({
+        mission: 'Fire Ops',
+        keyword: ['missionpackage', 'fire']
+    }));
+
+    const url = new URL(requests[0].path, 'https://tak.example.com');
+    assert.equal(url.pathname, '/Marti/api/sync/search');
+    assert.equal(url.searchParams.get('mission'), 'Fire Ops');
+    assert.deepEqual(url.searchParams.getAll('keyword'), ['missionpackage', 'fire']);
+});

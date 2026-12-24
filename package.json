@@ -24,7 +24,7 @@
         "test": "c8 --reporter=lcov --reporter html tsx --test test/*.ts",
         "lint": "oxlint --type-aware --deny-warnings --report-unused-disable-directives",
         "doc": "typedoc index.ts",
-        "build": "node node_modules/typescript7/bin/tsc --build",
+        "build": "tsc --build",
         "pretest": "npm run lint"
     },
     "dependencies": {
@@ -47,9 +47,8 @@
         "oxlint": "^1.94.0",
         "oxlint-tsgolint": "^7.0.2007",
         "tsx": "^4.19.4",
-        "typedoc": "^0.28.1",
-        "typescript": "npm:@typescript/typescript6@^6.0.2",
-        "typescript7": "npm:typescript@^7.0.2"
+        "typedoc-ts7": "^0.28.21",
+        "typescript": "^7.1.2"
     },
     "repository": {
         "type": "git",
