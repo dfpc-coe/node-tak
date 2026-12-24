@@ -4,6 +4,7 @@ import type { MissionOptions, MissionLatestFeats } from './mission.js';
 import { GUIDMatch, MissionContent, MissionMapLayer, MissionUidDetails } from './mission.js';
 import Err from '@openaddresses/batch-error';
 import Commands, { CommandOutputFormat } from '../commands.js';
+import { segment } from '../utils/segment.js';
 import { typed } from '../utils/typed.js';
 
 export enum MissionLayerType {
@@ -205,8 +206,8 @@ export default class MissionLayerCommands extends Commands {
         opts?: Static<typeof MissionOptions>
     ): Promise<Static<typeof TAKItem_MissionLayer>> {
         const url = this.#isGUID(name)
-            ? new URL(`/Marti/api/missions/guid/${encodeURIComponent(name)}/layers/${encodeURIComponent(layerUid)}`, this.api.url)
-            : new URL(`/Marti/api/missions/${this.#encodeName(name)}/layers/${encodeURIComponent(layerUid)}`, this.api.url);
+            ? new URL(`/Marti/api/missions/guid/${encodeURIComponent(name)}/layers/${segment(layerUid)}`, this.api.url)
+            : new URL(`/Marti/api/missions/${this.#encodeName(name)}/layers/${segment(layerUid)}`, this.api.url);
 
         const res: Partial<Static<typeof TAKItem_MissionLayer>> = typed(await this.api.fetch(url, {
             method: 'GET',
@@ -314,8 +315,8 @@ export default class MissionLayerCommands extends Commands {
         // oxlint-disable-next-line typescript/no-explicit-any
     ): Promise<any> {
         const url = this.#isGUID(name)
-            ? new URL(`/Marti/api/missions/guid/${this.#encodeName(name)}/layers/${encodeURIComponent(layer)}/name`, this.api.url)
-            : new URL(`/Marti/api/missions/${this.#encodeName(name)}/layers/${encodeURIComponent(layer)}/name`, this.api.url);
+            ? new URL(`/Marti/api/missions/guid/${this.#encodeName(name)}/layers/${segment(layer)}/name`, this.api.url)
+            : new URL(`/Marti/api/missions/${this.#encodeName(name)}/layers/${segment(layer)}/name`, this.api.url);
 
         let q: keyof Static<typeof RenameInput>;
         for (q in query) {

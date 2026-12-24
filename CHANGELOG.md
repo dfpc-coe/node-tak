@@ -12,6 +12,11 @@
 
 ### Pending
 
+### v12.46.1 - 2026-12-24
+
+- :bug: `Video.update()`, `Repeater.delete()` & `Files.adminDelete()` encode their ID in the request path
+- :bug: `MissionLog` & `MissionLayer` reject an empty, `.` or `..` log ID or layer UID
+
 ### v12.46.0 - 2026-12-24
 
 - :arrow_up: Update `@inquirer/prompts` to v10

@@ -4,6 +4,7 @@ import Err from '@openaddresses/batch-error';
 import Commands, { CommandOutputFormat, type ParsedArgs } from '../commands.js';
 import { TAKList } from './types.js';
 import { Type, Static } from '@sinclair/typebox';
+import { segment } from '../utils/segment.js';
 import { typed, type RawResponse } from '../utils/typed.js';
 
 export const Content = Type.Object({
@@ -226,7 +227,7 @@ export default class FileCommands extends Commands {
 
     // oxlint-disable-next-line typescript/no-explicit-any
     async adminDelete(hash: string): Promise<any> {
-        const url = new URL(`/Marti/api/files/${hash}`, this.api.url);
+        const url = new URL(`/Marti/api/files/${segment(hash)}`, this.api.url);
 
         return this.api.fetch(url, {
             method: 'DELETE',

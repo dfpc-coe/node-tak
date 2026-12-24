@@ -1,6 +1,7 @@
 import { TAKList } from './types.js';
 import { Type, Static } from '@sinclair/typebox';
 import Commands from '../commands.js';
+import { segment } from '../utils/segment.js';
 import { typed } from '../utils/typed.js';
 
 export const Repeater = Type.Object({
@@ -62,7 +63,7 @@ export default class RepeaterCommands extends Commands {
      * {@link https://docs.tak.gov/api/takserver/redoc#tag/repeater-api/operation/remove TAK Server Docs}.
      */
     async delete(uid: string): Promise<void> {
-        const url = new URL(`/Marti/api/repeater/remove/${uid}`, this.api.url);
+        const url = new URL(`/Marti/api/repeater/remove/${segment(uid)}`, this.api.url);
 
         await this.api.fetch(url, {
             method: 'GET'

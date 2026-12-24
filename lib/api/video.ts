@@ -2,6 +2,7 @@ import Err from '@openaddresses/batch-error';
 import { Static, Type } from '@sinclair/typebox';
 import { randomUUID } from 'node:crypto';
 import Commands, { CommandOutputFormat, type ParsedArgs } from '../commands.js';
+import { segment } from '../utils/segment.js';
 import { typed } from '../utils/typed.js';
 import { encodeFeed, decodeConnection } from '../utils/video.js';
 
@@ -120,9 +121,9 @@ export default class VideoCommands extends Commands {
     async update(
         connection: Static<typeof VideoConnectionUpdateInput>
     ): Promise<Static<typeof VideoConnection>> {
-        const url = new URL(`/Marti/api/video/${connection.uuid}`, this.api.url);
-
         if (!connection.uuid) throw new Err(400, null, 'UUID must be set when updating Video');
+
+        const url = new URL(`/Marti/api/video/${segment(connection.uuid)}`, this.api.url);
 
         await this.api.fetch(url, {
             method: 'PUT',

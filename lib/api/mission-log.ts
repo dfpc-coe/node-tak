@@ -3,6 +3,7 @@ import { TAKItem } from './types.js';
 import type { MissionOptions } from './mission.js';
 import Commands from '../commands.js';
 import { GUIDMatch } from './mission.js';
+import { segment } from '../utils/segment.js';
 import { typed } from '../utils/typed.js';
 
 export const MissionLog = Type.Object({
@@ -71,7 +72,7 @@ export default class MissionLogCommands extends Commands {
         log: string,
         opts?: Static<typeof MissionOptions>
     ): Promise<void> {
-        const url = new URL(`/Marti/api/missions/logs/entries/${encodeURIComponent(log)}`, this.api.url);
+        const url = new URL(`/Marti/api/missions/logs/entries/${segment(log)}`, this.api.url);
 
         await this.api.fetch(url, {
             method: 'DELETE',
@@ -87,7 +88,7 @@ export default class MissionLogCommands extends Commands {
     async get(
         id: string,
     ): Promise<Static<typeof TAKItem_MissionLog>> {
-        const url = new URL(`/Marti/api/missions/logs/entries/${encodeURIComponent(id)}`, this.api.url);
+        const url = new URL(`/Marti/api/missions/logs/entries/${segment(id)}`, this.api.url);
 
         return typed(await this.api.fetch(url));
     }
