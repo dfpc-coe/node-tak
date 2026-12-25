@@ -12,6 +12,10 @@
 
 ### Pending
 
+### v12.48.0 - 2026-12-24
+
+- :arrow_up: Update to 3X faster XML parser
+
 ### v12.47.0 - 2026-12-24
 
 - :rocket: `write()` with `stripFlow` copies the CoT directly instead of through a JSON round trip. The copy is identical and the caller's CoT is still never modified
