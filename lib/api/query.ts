@@ -5,6 +5,7 @@ import CoT, { CoTParser } from '@tak-ps/node-cot';
 import type { Feature } from '@tak-ps/node-cot';
 import Commands from '../commands.js';
 import { typed, type RawResponse } from '../utils/typed.js';
+import { segment } from '../utils/segment.js';
 
 export const HistoryOptions = Type.Object({
     start: Type.Optional(Type.String()),
@@ -59,7 +60,7 @@ export default class QueryCommands extends Commands {
     }
 
     async single(uid: string): Promise<string> {
-        const url = new URL(`/Marti/api/cot/xml/${encodeURIComponent(uid)}`, this.api.url);
+        const url = new URL(`/Marti/api/cot/xml/${segment(uid)}`, this.api.url);
 
         const res: RawResponse = typed(await this.api.fetch(url, {
             method: 'GET'
@@ -162,7 +163,7 @@ export default class QueryCommands extends Commands {
     }
 
     async history(uid: string, opts?: Static<typeof HistoryOptions>): Promise<string> {
-        const url = new URL(`/Marti/api/cot/xml/${encodeURIComponent(uid)}/all`, this.api.url);
+        const url = new URL(`/Marti/api/cot/xml/${segment(uid)}/all`, this.api.url);
 
         if (opts) {
             let q: keyof Static<typeof HistoryOptions>;

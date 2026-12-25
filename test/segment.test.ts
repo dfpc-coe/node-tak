@@ -66,3 +66,51 @@ test('IDs stay inside their own endpoint', async () => {
         Pool.prototype.request = originalRequest;
     }
 });
+
+test('Dot segments cannot shorten a request path', async () => {
+    const requests: RequestArgs[] = [];
+
+    Pool.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
+        requests.push(opts);
+
+        return {
+            statusCode: 200,
+            headers: { 'content-type': 'application/json' },
+            body: Readable.from([Buffer.from(JSON.stringify({ version: '3', type: 'Mission', data: [] }))]),
+            trailers: {}
+        } as unknown as Dispatcher.ResponseData;
+    };
+
+    try {
+        const api = new TAKAPI(new URL('https://tak.example.com:8443'), new APIAuthCertificate('cert', 'key'));
+
+        await api.Certificate.get(TRAVERSAL);
+        await api.Certificate.get('37:CA:5A');
+        await api.Certificate.revokeIds([TRAVERSAL]);
+
+        assert.deepEqual(requests.map((req) => req.path.split('?')[0]), [
+            `/Marti/api/certadmin/cert/${ENCODED}`,
+            '/Marti/api/certadmin/cert/37:CA:5A',
+            `/Marti/api/certadmin/cert/revoke/${ENCODED}`,
+        ]);
+
+        for (const value of ['.', '..']) {
+            await assert.rejects(api.Certificate.get(value), /Invalid path segment/);
+            await assert.rejects(api.Certificate.download(value), /Invalid path segment/);
+            await assert.rejects(api.Certificate.revoke(value), /Invalid path segment/);
+            await assert.rejects(api.Certificate.deleteIds([value]), /Invalid path segment/);
+            await assert.rejects(api.Mission.get(value, {}), /Invalid path segment/);
+            await assert.rejects(api.Mission.getGuid(value, {}), /Invalid path segment/);
+            await assert.rejects(api.Mission.subscriptions(value), /Invalid path segment/);
+            await assert.rejects(api.MissionProperty.list(value), /Invalid path segment/);
+            await assert.rejects(api.CITrap.get(value, { clientUid: 'uid' }), /Invalid path segment/);
+            await assert.rejects(api.ExCheck.templateGet(value, { clientUid: 'uid' }), /Invalid path segment/);
+            await assert.rejects(api.Query.single(value), /Invalid path segment/);
+            await assert.rejects(api.UserManagement.userGroups(value), /Invalid path segment/);
+        }
+
+        assert.equal(requests.length, 3);
+    } finally {
+        Pool.prototype.request = originalRequest;
+    }
+});

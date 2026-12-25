@@ -3,6 +3,7 @@ import { TAKList } from './types.js';
 import { GUIDMatch, MissionOptions } from './mission.js';
 import Commands, { CommandOutputFormat, type ParsedArgs } from '../commands.js';
 import { typed } from '../utils/typed.js';
+import { segment } from '../utils/segment.js';
 
 export enum MissionSubscriberRole {
     MISSION_OWNER = 'MISSION_OWNER',
@@ -194,9 +195,9 @@ export default class MissionInviteCommands extends Commands {
     ): Promise<Static<typeof MissionInviteList>> {
         let url;
         if (GUIDMatch.test(missionName)) {
-            url = new URL(`/Marti/api/missions/guid/${encodeURIComponent(missionName)}/invitations`, this.api.url);
+            url = new URL(`/Marti/api/missions/guid/${segment(missionName)}/invitations`, this.api.url);
         } else {
-            url = new URL(`/Marti/api/missions/${encodeURIComponent(missionName)}/invitations`, this.api.url);
+            url = new URL(`/Marti/api/missions/${segment(missionName)}/invitations`, this.api.url);
         }
 
         return typed(await this.api.fetch(url, {
@@ -222,9 +223,9 @@ export default class MissionInviteCommands extends Commands {
     ): Promise<void> {
         let url;
         if (GUIDMatch.test(missionName)) {
-            url = new URL(`/Marti/api/missions/guid/${encodeURIComponent(missionName)}/invite/${encodeURIComponent(type)}/${encodeURIComponent(invitee)}`, this.api.url);
+            url = new URL(`/Marti/api/missions/guid/${segment(missionName)}/invite/${segment(type)}/${segment(invitee)}`, this.api.url);
         } else {
-            url = new URL(`/Marti/api/missions/${encodeURIComponent(missionName)}/invite/${encodeURIComponent(type)}/${encodeURIComponent(invitee)}`, this.api.url);
+            url = new URL(`/Marti/api/missions/${segment(missionName)}/invite/${segment(type)}/${segment(invitee)}`, this.api.url);
         }
 
         for (const [q, value] of Object.entries(query)) url.searchParams.append(q, value);
@@ -251,9 +252,9 @@ export default class MissionInviteCommands extends Commands {
     ): Promise<void> {
         let url;
         if (GUIDMatch.test(missionName)) {
-            url = new URL(`/Marti/api/missions/guid/${encodeURIComponent(missionName)}/invite/${encodeURIComponent(type)}/${encodeURIComponent(invitee)}`, this.api.url);
+            url = new URL(`/Marti/api/missions/guid/${segment(missionName)}/invite/${segment(type)}/${segment(invitee)}`, this.api.url);
         } else {
-            url = new URL(`/Marti/api/missions/${encodeURIComponent(missionName)}/invite/${encodeURIComponent(type)}/${encodeURIComponent(invitee)}`, this.api.url);
+            url = new URL(`/Marti/api/missions/${segment(missionName)}/invite/${segment(type)}/${segment(invitee)}`, this.api.url);
         }
 
         for (const [q, value] of Object.entries(query)) url.searchParams.append(q, value);

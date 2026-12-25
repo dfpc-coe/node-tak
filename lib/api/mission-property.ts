@@ -4,6 +4,7 @@ import type { MissionOptions } from './mission.js';
 import Commands from '../commands.js';
 import { GUIDMatch } from './mission.js';
 import { typed } from '../utils/typed.js';
+import { segment } from '../utils/segment.js';
 
 export const MissionProperty = Type.Object({
     key: Type.String(),
@@ -68,7 +69,7 @@ export default class MissionPropertyCommands extends Commands {
         opts?: Static<typeof MissionOptions>
     ): Promise<Static<typeof TAKList_MissionProperty>> {
         const guid = await this.#guid(mission, opts);
-        const url = new URL(`/Marti/api/missions/guid/${encodeURIComponent(guid)}/properties`, this.api.url);
+        const url = new URL(`/Marti/api/missions/guid/${segment(guid)}/properties`, this.api.url);
 
         if (query.prefix !== undefined) url.searchParams.append('prefix', query.prefix);
 
@@ -87,7 +88,7 @@ export default class MissionPropertyCommands extends Commands {
         opts?: Static<typeof MissionOptions>
     ): Promise<Static<typeof TAKItem_MissionProperty>> {
         const guid = await this.#guid(mission, opts);
-        const url = new URL(`/Marti/api/missions/guid/${encodeURIComponent(guid)}/properties/${encodeURIComponent(key)}`, this.api.url);
+        const url = new URL(`/Marti/api/missions/guid/${segment(guid)}/properties/${segment(key)}`, this.api.url);
 
         return typed(await this.api.fetch(url, {
             method: 'GET',
@@ -104,7 +105,7 @@ export default class MissionPropertyCommands extends Commands {
         opts?: Static<typeof MissionOptions>
     ): Promise<Static<typeof TAKItem_MissionProperty>> {
         const guid = await this.#guid(mission, opts);
-        const url = new URL(`/Marti/api/missions/guid/${encodeURIComponent(guid)}/properties`, this.api.url);
+        const url = new URL(`/Marti/api/missions/guid/${segment(guid)}/properties`, this.api.url);
         url.searchParams.append('creatorUid', body.creatorUid);
 
         return typed(await this.api.fetch(url, {
@@ -127,7 +128,7 @@ export default class MissionPropertyCommands extends Commands {
         opts?: Static<typeof MissionOptions>
     ): Promise<void> {
         const guid = await this.#guid(mission, opts);
-        const url = new URL(`/Marti/api/missions/guid/${encodeURIComponent(guid)}/properties/${encodeURIComponent(key)}`, this.api.url);
+        const url = new URL(`/Marti/api/missions/guid/${segment(guid)}/properties/${segment(key)}`, this.api.url);
         url.searchParams.append('creatorUid', creatorUid);
 
         await this.api.fetch(url, {
@@ -145,7 +146,7 @@ export default class MissionPropertyCommands extends Commands {
         opts?: Static<typeof MissionOptions>
     ): Promise<void> {
         const guid = await this.#guid(mission, opts);
-        const url = new URL(`/Marti/api/missions/guid/${encodeURIComponent(guid)}/properties`, this.api.url);
+        const url = new URL(`/Marti/api/missions/guid/${segment(guid)}/properties`, this.api.url);
         url.searchParams.append('creatorUid', creatorUid);
 
         await this.api.fetch(url, {

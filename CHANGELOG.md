@@ -12,6 +12,10 @@
 
 ### Pending
 
+### v12.48.1 - 2026-12-25
+
+- :bug: The Certificate calls placed `hash` & `ids` into the request path as written, and the Mission, Mission Layer, Mission Property, Mission Invite, CITrap, ExCheck, Files, Query, Injector, Video & User Management calls encoded their identifiers but accepted `.` & `..`, which shorten the path by one segment. Every identifier placed in a path is now encoded as a single segment and `.`, `..` & empty values are refused - BTY-2026-12-25-Unencoded-Values-In-Request-Paths
+
 ### v12.48.0 - 2026-12-24
 
 - :arrow_up: Update to 3X faster XML parser

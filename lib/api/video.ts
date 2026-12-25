@@ -168,7 +168,7 @@ export default class VideoCommands extends Commands {
     async get(
         uid: string
     ): Promise<Static<typeof VideoConnection>> {
-        const url = new URL(`/Marti/api/video/${encodeURIComponent(uid)}`, this.api.url);
+        const url = new URL(`/Marti/api/video/${segment(uid)}`, this.api.url);
 
         return decodeConnection(typed<Static<typeof VideoConnection>>(await this.api.fetch(url, {
             method: 'GET'
@@ -178,7 +178,7 @@ export default class VideoCommands extends Commands {
     async delete(
         uid: string
     ): Promise<void> {
-        const url = new URL(`/Marti/api/video/${encodeURIComponent(uid)}`, this.api.url);
+        const url = new URL(`/Marti/api/video/${segment(uid)}`, this.api.url);
 
         await this.api.fetch(url, {
             method: 'DELETE'

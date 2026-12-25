@@ -94,7 +94,7 @@ export default class MissionLayerCommands extends Commands {
     }
 
     #encodeName(name: string): string {
-        return encodeURIComponent(name.trim())
+        return segment(name.trim())
     }
 
     #isGUID(id: string): boolean {
@@ -155,7 +155,7 @@ export default class MissionLayerCommands extends Commands {
         opts?: Static<typeof MissionOptions>
     ): Promise<Static<typeof TAKList_MissionLayer>> {
         const url = this.#isGUID(name)
-            ? new URL(`/Marti/api/missions/guid/${encodeURIComponent(name)}/layers`, this.api.url)
+            ? new URL(`/Marti/api/missions/guid/${segment(name)}/layers`, this.api.url)
             : new URL(`/Marti/api/missions/${this.#encodeName(name)}/layers`, this.api.url);
 
         const res: Static<typeof TAKList_MissionLayer> = typed(await this.api.fetch(url, {
@@ -206,7 +206,7 @@ export default class MissionLayerCommands extends Commands {
         opts?: Static<typeof MissionOptions>
     ): Promise<Static<typeof TAKItem_MissionLayer>> {
         const url = this.#isGUID(name)
-            ? new URL(`/Marti/api/missions/guid/${encodeURIComponent(name)}/layers/${segment(layerUid)}`, this.api.url)
+            ? new URL(`/Marti/api/missions/guid/${segment(name)}/layers/${segment(layerUid)}`, this.api.url)
             : new URL(`/Marti/api/missions/${this.#encodeName(name)}/layers/${segment(layerUid)}`, this.api.url);
 
         const res: Partial<Static<typeof TAKItem_MissionLayer>> = typed(await this.api.fetch(url, {
@@ -260,7 +260,7 @@ export default class MissionLayerCommands extends Commands {
         // oxlint-disable-next-line typescript/no-explicit-any
     ): Promise<any> {
         const url = this.#isGUID(name)
-            ? new URL(`/Marti/api/missions/guid/${encodeURIComponent(name)}/contents`, this.api.url)
+            ? new URL(`/Marti/api/missions/guid/${segment(name)}/contents`, this.api.url)
             : new URL(`/Marti/api/missions/${this.#encodeName(name)}/contents`, this.api.url);
 
         url.searchParams.append('creatorUid', query.creatorUid);
@@ -290,7 +290,7 @@ export default class MissionLayerCommands extends Commands {
         // oxlint-disable-next-line typescript/no-explicit-any
     ): Promise<any> {
         const url = this.#isGUID(name)
-            ? new URL(`/Marti/api/missions/guid/${encodeURIComponent(name)}/layers/parent`, this.api.url)
+            ? new URL(`/Marti/api/missions/guid/${segment(name)}/layers/parent`, this.api.url)
             : new URL(`/Marti/api/missions/${this.#encodeName(name)}/layers/parent`, this.api.url);
 
         for (const layerUid of query.layerUids) {

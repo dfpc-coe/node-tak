@@ -5,6 +5,7 @@ import Commands from '../commands.js';
 import { MissionSubscriberRole } from './mission.js';
 import { typed } from '../utils/typed.js';
 import { parseRoot, children, child, text, element, serialize } from '../utils/xml.js';
+import { segment } from '../utils/segment.js';
 
 export enum ExCheckColumnType {
     SHORT_STRING = 'ShortString',
@@ -323,7 +324,7 @@ export default class ExCheckCommands extends Commands {
         templateUid: string,
         opts: Static<typeof ExCheckOptions>
     ): Promise<Checklist> {
-        const url = this.#url(`template/${encodeURIComponent(templateUid)}`, { clientUid: opts.clientUid });
+        const url = this.#url(`template/${segment(templateUid)}`, { clientUid: opts.clientUid });
 
         const xml = await this.#text(url);
 
@@ -334,7 +335,7 @@ export default class ExCheckCommands extends Commands {
         templateUid: string,
         opts: Static<typeof ExCheckOptions>
     ): Promise<void> {
-        const url = this.#url(`template/${encodeURIComponent(templateUid)}`, { clientUid: opts.clientUid });
+        const url = this.#url(`template/${segment(templateUid)}`, { clientUid: opts.clientUid });
 
         await this.#text(url, { method: 'DELETE' });
     }
@@ -345,7 +346,7 @@ export default class ExCheckCommands extends Commands {
         opts: Static<typeof ExCheckOptions>
     ): Promise<Task> {
         const url = this.#url(
-            `template/${encodeURIComponent(templateUid)}/task/${encodeURIComponent(taskUid)}`,
+            `template/${segment(templateUid)}/task/${segment(taskUid)}`,
             { clientUid: opts.clientUid }
         );
 
@@ -363,7 +364,7 @@ export default class ExCheckCommands extends Commands {
         opts: Static<typeof ExCheckOptions>
     ): Promise<void> {
         const url = this.#url(
-            `template/${encodeURIComponent(templateUid)}/task/${encodeURIComponent(task.uid)}`,
+            `template/${segment(templateUid)}/task/${segment(task.uid)}`,
             { clientUid: opts.clientUid }
         );
 
@@ -380,7 +381,7 @@ export default class ExCheckCommands extends Commands {
         opts: Static<typeof ExCheckOptions>
     ): Promise<void> {
         const url = this.#url(
-            `template/${encodeURIComponent(templateUid)}/task/${encodeURIComponent(taskUid)}`,
+            `template/${segment(templateUid)}/task/${segment(taskUid)}`,
             { clientUid: opts.clientUid }
         );
 
@@ -394,7 +395,7 @@ export default class ExCheckCommands extends Commands {
         templateUid: string,
         opts: Static<typeof ExCheckStartOptions>
     ): Promise<Checklist> {
-        const url = this.#url(`${encodeURIComponent(templateUid)}/start`, {
+        const url = this.#url(`${segment(templateUid)}/start`, {
             clientUid: opts.clientUid,
             callsign: opts.callsign,
             name: opts.name,
@@ -447,7 +448,7 @@ export default class ExCheckCommands extends Commands {
         checklistUid: string,
         opts: Static<typeof ExCheckGetOptions> = {}
     ): Promise<Checklist> {
-        const url = this.#url(`checklist/${encodeURIComponent(checklistUid)}`, {
+        const url = this.#url(`checklist/${segment(checklistUid)}`, {
             clientUid: opts.clientUid,
             token: opts.token
         });
@@ -464,7 +465,7 @@ export default class ExCheckCommands extends Commands {
         checklistUid: string,
         opts: Static<typeof ExCheckOptions>
     ): Promise<void> {
-        const url = this.#url(`${encodeURIComponent(checklistUid)}/stop`, { clientUid: opts.clientUid });
+        const url = this.#url(`${segment(checklistUid)}/stop`, { clientUid: opts.clientUid });
 
         await this.#text(url, { method: 'POST' });
     }
@@ -476,7 +477,7 @@ export default class ExCheckCommands extends Commands {
         checklistUid: string,
         opts: Static<typeof ExCheckOptions>
     ): Promise<void> {
-        const url = this.#url(`checklist/${encodeURIComponent(checklistUid)}`, { clientUid: opts.clientUid });
+        const url = this.#url(`checklist/${segment(checklistUid)}`, { clientUid: opts.clientUid });
 
         await this.#text(url, { method: 'DELETE' });
     }
@@ -487,7 +488,7 @@ export default class ExCheckCommands extends Commands {
         opts: Static<typeof ExCheckOptions>
     ): Promise<Task> {
         const url = this.#url(
-            `checklist/${encodeURIComponent(checklistUid)}/task/${encodeURIComponent(taskUid)}`,
+            `checklist/${segment(checklistUid)}/task/${segment(taskUid)}`,
             { clientUid: opts.clientUid }
         );
 
@@ -509,7 +510,7 @@ export default class ExCheckCommands extends Commands {
         opts: Static<typeof ExCheckOptions>
     ): Promise<void> {
         const url = this.#url(
-            `checklist/${encodeURIComponent(checklistUid)}/task/${encodeURIComponent(task.uid)}`,
+            `checklist/${segment(checklistUid)}/task/${segment(task.uid)}`,
             { clientUid: opts.clientUid }
         );
 
@@ -526,7 +527,7 @@ export default class ExCheckCommands extends Commands {
         opts: Static<typeof ExCheckOptions>
     ): Promise<void> {
         const url = this.#url(
-            `checklist/${encodeURIComponent(checklistUid)}/task/${encodeURIComponent(taskUid)}`,
+            `checklist/${segment(checklistUid)}/task/${segment(taskUid)}`,
             { clientUid: opts.clientUid }
         );
 
@@ -540,7 +541,7 @@ export default class ExCheckCommands extends Commands {
         checklistUid: string,
         opts: Static<typeof ExCheckGetOptions> = {}
     ): Promise<string> {
-        const url = this.#url(`checklist/${encodeURIComponent(checklistUid)}/status`, {
+        const url = this.#url(`checklist/${segment(checklistUid)}/status`, {
             clientUid: opts.clientUid,
             token: opts.token
         });
@@ -557,7 +558,7 @@ export default class ExCheckCommands extends Commands {
         opts: Static<typeof ExCheckMissionOptions>
     ): Promise<void> {
         const url = this.#url(
-            `checklist/${encodeURIComponent(checklistUid)}/mission/${encodeURIComponent(mission)}`,
+            `checklist/${segment(checklistUid)}/mission/${segment(mission)}`,
             { clientUid: opts.clientUid, password: opts.password }
         );
 
@@ -570,7 +571,7 @@ export default class ExCheckCommands extends Commands {
         opts: Static<typeof ExCheckOptions>
     ): Promise<void> {
         const url = this.#url(
-            `checklist/${encodeURIComponent(checklistUid)}/mission/${encodeURIComponent(mission)}`,
+            `checklist/${segment(checklistUid)}/mission/${segment(mission)}`,
             { clientUid: opts.clientUid }
         );
 

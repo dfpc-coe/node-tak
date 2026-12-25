@@ -7,6 +7,7 @@ import { MissionLog } from './mission-log.js';
 import { Feature } from '@tak-ps/node-cot';
 import Commands, { CommandOutputFormat, type ParsedArgs } from '../commands.js';
 import { typed, type RawResponse } from '../utils/typed.js';
+import { segment } from '../utils/segment.js';
 
 export enum MissionSubscriberRole {
     MISSION_OWNER = 'MISSION_OWNER',
@@ -348,7 +349,7 @@ export default class MissionCommands extends Commands {
     }
 
     #encodeName(name: string): string {
-        return encodeURIComponent(name.trim())
+        return segment(name.trim())
     }
 
     /*
@@ -415,7 +416,7 @@ export default class MissionCommands extends Commands {
         opts?: Static<typeof MissionOptions>
     ): Promise<Static<typeof TAKList_MissionChange>> {
         const url = this.#isGUID(name)
-            ? new URL(`/Marti/api/missions/guid/${encodeURIComponent(name)}/changes`, this.api.url)
+            ? new URL(`/Marti/api/missions/guid/${segment(name)}/changes`, this.api.url)
             : new URL(`/Marti/api/missions/${this.#encodeName(name)}/changes`, this.api.url);
 
         let q: keyof Static<typeof MissionChangesInput>;
@@ -477,7 +478,7 @@ export default class MissionCommands extends Commands {
         opts?: Static<typeof MissionOptions>
     ): Promise<string> {
         const url = this.#isGUID(name)
-            ? new URL(`/Marti/api/missions/guid/${encodeURIComponent(name)}/cot`, this.api.url)
+            ? new URL(`/Marti/api/missions/guid/${segment(name)}/cot`, this.api.url)
             : new URL(`/Marti/api/missions/${this.#encodeName(name)}/cot`, this.api.url);
 
         return typed(await this.api.fetch(url, {
@@ -497,7 +498,7 @@ export default class MissionCommands extends Commands {
         // oxlint-disable-next-line typescript/no-explicit-any
     ): Promise<any> {
         const url = this.#isGUID(name)
-            ? new URL(`/Marti/api/missions/guid/${encodeURIComponent(name)}/contacts`, this.api.url)
+            ? new URL(`/Marti/api/missions/guid/${segment(name)}/contacts`, this.api.url)
             : new URL(`/Marti/api/missions/${this.#encodeName(name)}/contacts`, this.api.url);
 
         return this.api.fetch(url, {
@@ -519,7 +520,7 @@ export default class MissionCommands extends Commands {
         opts?: Static<typeof MissionOptions>
     ): Promise<Static<typeof TAKList_Mission>> {
         const url = this.#isGUID(name)
-            ? new URL(`/Marti/api/missions/guid/${encodeURIComponent(name)}/children`, this.api.url)
+            ? new URL(`/Marti/api/missions/guid/${segment(name)}/children`, this.api.url)
             : new URL(`/Marti/api/missions/${this.#encodeName(name)}/children`, this.api.url);
 
         try {
@@ -565,7 +566,7 @@ export default class MissionCommands extends Commands {
                 throw new Err(400, null, 'A Mission cannot be its own parent');
             }
 
-            const url = new URL(`/Marti/api/missions/guid/${encodeURIComponent(childGuid)}/parent/guid/${encodeURIComponent(parentGuid)}`, this.api.url);
+            const url = new URL(`/Marti/api/missions/guid/${segment(childGuid)}/parent/guid/${segment(parentGuid)}`, this.api.url);
 
             await this.api.fetch(url, {
                 method: 'PUT',
@@ -624,7 +625,7 @@ export default class MissionCommands extends Commands {
         opts?: Static<typeof MissionOptions>
     ): Promise<void> {
         const url = this.#isGUID(child)
-            ? new URL(`/Marti/api/missions/guid/${encodeURIComponent(child)}/parent`, this.api.url)
+            ? new URL(`/Marti/api/missions/guid/${segment(child)}/parent`, this.api.url)
             : new URL(`/Marti/api/missions/${this.#encodeName(child)}/parent`, this.api.url);
 
         await this.api.fetch(url, {
@@ -647,7 +648,7 @@ export default class MissionCommands extends Commands {
         if (password.length === 0) throw new Err(400, null, 'Mission Password cannot be empty');
 
         const url = this.#isGUID(name)
-            ? new URL(`/Marti/api/missions/guid/${encodeURIComponent(name)}/password`, this.api.url)
+            ? new URL(`/Marti/api/missions/guid/${segment(name)}/password`, this.api.url)
             : new URL(`/Marti/api/missions/${this.#encodeName(name)}/password`, this.api.url);
 
         url.searchParams.append('password', password);
@@ -670,7 +671,7 @@ export default class MissionCommands extends Commands {
         creatorUid?: string
     ): Promise<void> {
         const url = this.#isGUID(name)
-            ? new URL(`/Marti/api/missions/guid/${encodeURIComponent(name)}/password`, this.api.url)
+            ? new URL(`/Marti/api/missions/guid/${segment(name)}/password`, this.api.url)
             : new URL(`/Marti/api/missions/${this.#encodeName(name)}/password`, this.api.url);
 
         if (creatorUid !== undefined) url.searchParams.append('creatorUid', creatorUid);
@@ -693,7 +694,7 @@ export default class MissionCommands extends Commands {
         // oxlint-disable-next-line typescript/no-explicit-any
     ): Promise<any> {
         const url = this.#isGUID(name)
-            ? new URL(`/Marti/api/missions/guid/${encodeURIComponent(name)}/contents`, this.api.url)
+            ? new URL(`/Marti/api/missions/guid/${segment(name)}/contents`, this.api.url)
             : new URL(`/Marti/api/missions/${this.#encodeName(name)}/contents`, this.api.url);
 
         if (body.hash) url.searchParams.append('hash', body.hash);
@@ -717,7 +718,7 @@ export default class MissionCommands extends Commands {
         // oxlint-disable-next-line typescript/no-explicit-any
     ): Promise<any> {
         const url = this.#isGUID(name)
-            ? new URL(`/Marti/api/missions/guid/${encodeURIComponent(name)}/contents`, this.api.url)
+            ? new URL(`/Marti/api/missions/guid/${segment(name)}/contents`, this.api.url)
             : new URL(`/Marti/api/missions/${this.#encodeName(name)}/contents`, this.api.url);
 
         return this.api.fetch(url, {
@@ -761,7 +762,7 @@ export default class MissionCommands extends Commands {
         opts?: Static<typeof MissionOptions>
     ): Promise<Static<typeof TAKItem_MissionSubscriber>> {
         const url = this.#isGUID(name)
-            ? new URL(`/Marti/api/missions/guid/${encodeURIComponent(name)}/subscriptions`, this.api.url)
+            ? new URL(`/Marti/api/missions/guid/${segment(name)}/subscriptions`, this.api.url)
             : new URL(`/Marti/api/missions/${this.#encodeName(name)}/subscriptions`, this.api.url);
 
         return typed(await this.api.fetch(url, {
@@ -780,7 +781,7 @@ export default class MissionCommands extends Commands {
         opts?: Static<typeof MissionOptions>
     ): Promise<Static<typeof TAKList_MissionSubscriber>> {
         const url = this.#isGUID(name)
-            ? new URL(`/Marti/api/missions/guid/${encodeURIComponent(name)}/subscriptions/roles`, this.api.url)
+            ? new URL(`/Marti/api/missions/guid/${segment(name)}/subscriptions/roles`, this.api.url)
             : new URL(`/Marti/api/missions/${this.#encodeName(name)}/subscriptions/roles`, this.api.url);
 
         return typed(await this.api.fetch(url, {
@@ -802,7 +803,7 @@ export default class MissionCommands extends Commands {
         opts?: Static<typeof MissionOptions>
     ): Promise<void> {
         const url = this.#isGUID(name)
-            ? new URL(`/Marti/api/missions/guid/${encodeURIComponent(name)}/role`, this.api.url)
+            ? new URL(`/Marti/api/missions/guid/${segment(name)}/role`, this.api.url)
             : new URL(`/Marti/api/missions/${this.#encodeName(name)}/role`, this.api.url);
 
         let q: keyof Static<typeof SetRoleInput>;
@@ -847,7 +848,7 @@ export default class MissionCommands extends Commands {
         opts?: Static<typeof MissionOptions>
     ): Promise<Static<typeof MissionRole>> {
         const url = this.#isGUID(name)
-            ? new URL(`/Marti/api/missions/guid/${encodeURIComponent(name)}/role`, this.api.url)
+            ? new URL(`/Marti/api/missions/guid/${segment(name)}/role`, this.api.url)
             : new URL(`/Marti/api/missions/${this.#encodeName(name)}/role`, this.api.url);
 
         const res: { data: Static<typeof MissionRole> } = typed(await this.api.fetch(url, {
@@ -869,7 +870,7 @@ export default class MissionCommands extends Commands {
         opts?: Static<typeof MissionOptions>
     ): Promise<Static<typeof MissionSubscriber>> {
         const url = this.#isGUID(name)
-            ? new URL(`/Marti/api/missions/guid/${encodeURIComponent(name)}/subscription`, this.api.url)
+            ? new URL(`/Marti/api/missions/guid/${segment(name)}/subscription`, this.api.url)
             : new URL(`/Marti/api/missions/${this.#encodeName(name)}/subscription`, this.api.url);
 
         let q: keyof Static<typeof SubscriptionInput>;
@@ -899,7 +900,7 @@ export default class MissionCommands extends Commands {
         opts?: Static<typeof MissionOptions>
     ): Promise<Static<typeof TAKItem_MissionSubscriber>> {
         const url = this.#isGUID(name)
-            ? new URL(`/Marti/api/missions/guid/${encodeURIComponent(name)}/subscription`, this.api.url)
+            ? new URL(`/Marti/api/missions/guid/${segment(name)}/subscription`, this.api.url)
             : new URL(`/Marti/api/missions/${this.#encodeName(name)}/subscription`, this.api.url);
 
         let q: keyof Static<typeof SubscribeInput>;
@@ -927,7 +928,7 @@ export default class MissionCommands extends Commands {
         // oxlint-disable-next-line typescript/no-explicit-any
     ): Promise<any> {
         const url = this.#isGUID(name)
-            ? new URL(`/Marti/api/missions/guid/${encodeURIComponent(name)}/subscription`, this.api.url)
+            ? new URL(`/Marti/api/missions/guid/${segment(name)}/subscription`, this.api.url)
             : new URL(`/Marti/api/missions/${this.#encodeName(name)}/subscription`, this.api.url);
 
         let q: keyof Static<typeof UnsubscribeInput>;
@@ -1026,7 +1027,7 @@ export default class MissionCommands extends Commands {
         query: Static<typeof GetInput>,
         opts?: Static<typeof MissionOptions>
     ): Promise<Static<typeof Mission>> {
-        const url = new URL(`/Marti/api/missions/guid/${encodeURIComponent(guid)}`, this.api.url);
+        const url = new URL(`/Marti/api/missions/guid/${segment(guid)}`, this.api.url);
 
         let q: keyof Static<typeof GetInput>;
         for (q in query) {
@@ -1054,7 +1055,7 @@ export default class MissionCommands extends Commands {
     ): Promise<boolean> {
         try {
             const url = this.#isGUID(name)
-                ? new URL(`/Marti/api/missions/guid/${encodeURIComponent(name)}`, this.api.url)
+                ? new URL(`/Marti/api/missions/guid/${segment(name)}`, this.api.url)
                 : new URL(`/Marti/api/missions/${this.#encodeName(name)}`, this.api.url);
 
             const missions: Static<typeof TAKList_Mission> = typed(await this.api.fetch(url, {
@@ -1082,7 +1083,7 @@ export default class MissionCommands extends Commands {
     ): Promise<Static<typeof Mission>> {
         let mission = await this.get(name, {}, opts);
 
-        const url = new URL(`/Marti/api/missions/${encodeURIComponent(mission.name)}`, this.api.url)
+        const url = new URL(`/Marti/api/missions/${segment(mission.name)}`, this.api.url)
 
         const bodyParams: Static<typeof MissionUpdateInput> = {
             group: body.group ?? mission.groups,
@@ -1156,7 +1157,7 @@ export default class MissionCommands extends Commands {
         opts?: Static<typeof MissionOptions>
     ): Promise<Static<typeof Mission>> {
         const url = this.#isGUID(name)
-            ? new URL(`/Marti/api/missions/guid/${encodeURIComponent(name)}`, this.api.url)
+            ? new URL(`/Marti/api/missions/guid/${segment(name)}`, this.api.url)
             : new URL(`/Marti/api/missions/${this.#encodeName(name)}`, this.api.url);
 
         let q: keyof Static<typeof GetInput>;
@@ -1271,7 +1272,7 @@ export default class MissionCommands extends Commands {
         opts?: Static<typeof MissionOptions>,
         creatorUid?: string
     ): Promise<Static<typeof Mission>> {
-        const url = new URL(`/Marti/api/missions/${this.#encodeName(name)}/keywords/${encodeURIComponent(keyword)}`, this.api.url);
+        const url = new URL(`/Marti/api/missions/${this.#encodeName(name)}/keywords/${segment(keyword)}`, this.api.url);
 
         if (creatorUid !== undefined) {
             url.searchParams.append('creatorUid', creatorUid);

@@ -5,6 +5,7 @@ import { Readable } from 'node:stream';
 import Commands, { CommandOutputFormat, type ParsedArgs } from '../commands.js';
 import { typed, type RawResponse } from '../utils/typed.js';
 import { parseRoot, element, serialize } from '../utils/xml.js';
+import { segment } from '../utils/segment.js';
 
 const NullableString = Type.Union([Type.String(), Type.Null()]);
 
@@ -391,7 +392,7 @@ export default class CITrapCommands extends Commands {
         body: Static<typeof CITrapReport> | string | Readable | Buffer,
         opts: Static<typeof CITrapReportOptions>
     ): Promise<void> {
-        const url = new URL(`/Marti/api/citrap/${encodeURIComponent(id)}`, this.api.url);
+        const url = new URL(`/Marti/api/citrap/${segment(id)}`, this.api.url);
         url.searchParams.append('clientUid', opts.clientUid);
 
         let payload: string | Readable | Buffer;
@@ -425,7 +426,7 @@ export default class CITrapCommands extends Commands {
     ): Promise<void> {
         if (/[=\r\n]/.test(opts.name)) throw new Err(400, null, 'Attachment name cannot contain = or line breaks');
 
-        const url = new URL(`/Marti/api/citrap/${encodeURIComponent(id)}/attachment`, this.api.url);
+        const url = new URL(`/Marti/api/citrap/${segment(id)}/attachment`, this.api.url);
         url.searchParams.append('clientUid', opts.clientUid);
 
         await this.api.fetch(url, {
@@ -442,7 +443,7 @@ export default class CITrapCommands extends Commands {
         id: string,
         opts: Static<typeof CITrapReportOptions>
     ): Promise<void> {
-        const url = new URL(`/Marti/api/citrap/${encodeURIComponent(id)}`, this.api.url);
+        const url = new URL(`/Marti/api/citrap/${segment(id)}`, this.api.url);
         url.searchParams.append('clientUid', opts.clientUid);
 
         await this.api.fetch(url, {
@@ -455,7 +456,7 @@ export default class CITrapCommands extends Commands {
         opts: Static<typeof CITrapReportOptions>,
         accept: string
     ): Promise<RawResponse> {
-        const url = new URL(`/Marti/api/citrap/${encodeURIComponent(id)}`, this.api.url);
+        const url = new URL(`/Marti/api/citrap/${segment(id)}`, this.api.url);
         url.searchParams.append('clientUid', opts.clientUid);
 
         const res: RawResponse = typed(await this.api.fetch(url, {

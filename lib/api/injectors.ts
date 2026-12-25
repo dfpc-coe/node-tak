@@ -2,6 +2,7 @@ import { TAKList } from './types.js';
 import { Type, Static } from '@sinclair/typebox';
 import Commands, { CommandOutputFormat, type ParsedArgs } from '../commands.js';
 import { typed } from '../utils/typed.js';
+import { segment } from '../utils/segment.js';
 
 export const Injector = Type.Object({
     uid: Type.String(),
@@ -55,7 +56,7 @@ export default class InjectorCommands extends Commands {
      * {@link https://docs.tak.gov/api/takserver/redoc#tag/injection-api/operation/getOneCotInjector TAK Server Docs}.
      */
     async get(uid: string): Promise<Static<typeof TAKList_Injector>> {
-        const url = new URL(`/Marti/api/injectors/cot/uid/${encodeURIComponent(uid)}`, this.api.url);
+        const url = new URL(`/Marti/api/injectors/cot/uid/${segment(uid)}`, this.api.url);
 
         return typed<Static<typeof TAKList_Injector>>(await this.api.fetch(url, {
             method: 'GET'

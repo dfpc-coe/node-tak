@@ -196,7 +196,7 @@ export default class FileCommands extends Commands {
     }
 
     async meta(hash: string): Promise<string> {
-        const url = new URL(`/Marti/sync/${encodeURIComponent(hash)}/metadata`, this.api.url);
+        const url = new URL(`/Marti/sync/${segment(hash)}/metadata`, this.api.url);
 
         const res: RawResponse = typed(await this.api.fetch(url, {
             method: 'GET'
@@ -353,7 +353,7 @@ export default class FileCommands extends Commands {
         expiration?: number;
     }): Promise<void> {
         if (opts.keywords !== undefined) {
-            const url = new URL(`/Marti/api/sync/metadata/${encodeURIComponent(hash)}/keywords`, this.api.url);
+            const url = new URL(`/Marti/api/sync/metadata/${segment(hash)}/keywords`, this.api.url);
 
             await this.api.fetch(url, {
                 method: 'PUT',
@@ -363,7 +363,7 @@ export default class FileCommands extends Commands {
         }
 
         if (opts.expiration !== undefined) {
-            const url = new URL(`/Marti/api/sync/metadata/${encodeURIComponent(hash)}/expiration`, this.api.url);
+            const url = new URL(`/Marti/api/sync/metadata/${segment(hash)}/expiration`, this.api.url);
             url.searchParams.append('expiration', String(opts.expiration));
 
             await this.api.fetch(url, {

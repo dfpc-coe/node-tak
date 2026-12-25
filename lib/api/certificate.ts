@@ -7,6 +7,7 @@ import { Type } from '@sinclair/typebox';
 import type { Static } from '@sinclair/typebox';
 import { TAKItem, TAKList } from './types.js';
 import { typed, type RawResponse } from '../utils/typed.js';
+import { segment } from '../utils/segment.js';
 
 export const Certificate = Type.Object({
     id: Type.Integer(),
@@ -234,6 +235,10 @@ export default class CertificateCommands extends Commands {
         };
     }
 
+    #hash(hash: string): string {
+        return segment(hash).replaceAll('%3A', ':');
+    }
+
     /**
      * Get Single Certificate
      *
@@ -242,7 +247,7 @@ export default class CertificateCommands extends Commands {
     async get(
         hash: string
     ): Promise<Static<typeof TAKItem_Certificate>> {
-        const url = new URL(`/Marti/api/certadmin/cert/${hash}`, this.api.url);
+        const url = new URL(`/Marti/api/certadmin/cert/${this.#hash(hash)}`, this.api.url);
 
         return typed(await this.api.fetch(url));
     }
@@ -255,7 +260,7 @@ export default class CertificateCommands extends Commands {
     async download(
         hash: string
     ): Promise<string> {
-        const url = new URL(`/Marti/api/certadmin/cert/${hash}/download`, this.api.url);
+        const url = new URL(`/Marti/api/certadmin/cert/${this.#hash(hash)}/download`, this.api.url);
 
         return typed(await this.api.fetch(url, {
             method: 'GET',
@@ -276,7 +281,7 @@ export default class CertificateCommands extends Commands {
             throw new Error('At least one ID must be provided');
         }
 
-        const url = new URL(`/Marti/api/certadmin/cert/download/${ids.map((id) => encodeURIComponent(String(id))).join(',')}`, this.api.url);
+        const url = new URL(`/Marti/api/certadmin/cert/download/${ids.map((id) => segment(id)).join(',')}`, this.api.url);
 
         const res: RawResponse = typed(await this.api.fetch(url, {
             method: 'GET'
@@ -300,7 +305,7 @@ export default class CertificateCommands extends Commands {
     async revoke(
         hash: string
     ): Promise<Static<typeof TAKItem_Certificate>> {
-        const url = new URL(`/Marti/api/certadmin/cert/${hash}`, this.api.url);
+        const url = new URL(`/Marti/api/certadmin/cert/${this.#hash(hash)}`, this.api.url);
 
         return typed(await this.api.fetch(url, {
             method: 'DELETE'
@@ -322,7 +327,7 @@ export default class CertificateCommands extends Commands {
             throw new Error('Only one ID can be currently revoked at a time');
         }
 
-        const url = new URL(`/Marti/api/certadmin/cert/revoke/${ids[0]}`, this.api.url);
+        const url = new URL(`/Marti/api/certadmin/cert/revoke/${segment(ids[0])}`, this.api.url);
 
         return typed(await this.api.fetch(url, {
             method: 'DELETE'
@@ -344,7 +349,7 @@ export default class CertificateCommands extends Commands {
             throw new Error('Only one ID can be currently deleted at a time');
         }
 
-        const url = new URL(`/Marti/api/certadmin/cert/delete/${ids[0]}`, this.api.url);
+        const url = new URL(`/Marti/api/certadmin/cert/delete/${segment(ids[0])}`, this.api.url);
 
         return typed(await this.api.fetch(url, {
             method: 'DELETE'

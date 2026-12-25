@@ -1,6 +1,7 @@
 import { Type, Static } from '@sinclair/typebox';
 import Commands, { CommandOutputFormat, type ParsedArgs } from '../commands.js';
 import { typed } from '../utils/typed.js';
+import { segment } from '../utils/segment.js';
 
 const GroupLists = {
     groupList: Type.Optional(Type.Array(Type.String())),
@@ -224,7 +225,7 @@ export default class UserManagementCommands extends Commands {
      * {@link https://docs.tak.gov/api/takserver#tag/file-user-account-management-api/operation/getGroupsForUsers TAK Server Docs}.
      */
     async userGroups(username: string): Promise<Static<typeof UserManagementUserGroupsResponse>> {
-        const url = new URL(`/Marti/api/user-management/api/get-groups-for-user/${encodeURIComponent(username)}`, this.api.url);
+        const url = new URL(`/Marti/api/user-management/api/get-groups-for-user/${segment(username)}`, this.api.url);
 
         return typed<Static<typeof UserManagementUserGroupsResponse>>(await this.api.fetch(url, {
             method: 'GET'
@@ -292,7 +293,7 @@ export default class UserManagementCommands extends Commands {
      * {@link https://docs.tak.gov/api/takserver#tag/file-user-account-management-api/operation/deleteUser_1 TAK Server Docs}.
      */
     async deleteUser(username: string): Promise<void> {
-        const url = new URL(`/Marti/api/user-management/api/delete-user/${encodeURIComponent(username)}`, this.api.url);
+        const url = new URL(`/Marti/api/user-management/api/delete-user/${segment(username)}`, this.api.url);
 
         await this.api.fetch(url, {
             method: 'DELETE'
@@ -318,7 +319,7 @@ export default class UserManagementCommands extends Commands {
      * {@link https://docs.tak.gov/api/takserver#tag/file-user-account-management-api/operation/getUsersInGroup TAK Server Docs}.
      */
     async groupUsers(group: string): Promise<Static<typeof UserManagementGroupUsersResponse>> {
-        const url = new URL(`/Marti/api/user-management/api/users-in-group/${encodeURIComponent(group)}`, this.api.url);
+        const url = new URL(`/Marti/api/user-management/api/users-in-group/${segment(group)}`, this.api.url);
 
         return typed<Static<typeof UserManagementGroupUsersResponse>>(await this.api.fetch(url, {
             method: 'GET'
