@@ -76,3 +76,39 @@ test('APIAuthCertificate - rejectUnauthorized refuses a server not signed by ca'
 test('APIAuthCertificate - rejectUnauthorized accepts a server signed by ca', async () => {
     assert.deepEqual(await request({ rejectUnauthorized: true, ca: SERVER_CERT }), { ok: true });
 });
+
+test('APIAuthCertificate - connections are reused between requests & instances', async () => {
+    let connections = 0;
+
+    const server = https.createServer({ key: SERVER_KEY, cert: SERVER_CERT }, (_, res) => {
+        res.end(JSON.stringify({ ok: true }));
+    });
+    server.on('secureConnection', () => { connections++; });
+
+    await new Promise<void>((resolve) => { server.listen(0, 'localhost', resolve); });
+
+    try {
+        const { port } = server.address() as AddressInfo;
+        const url = new URL(`https://localhost:${port}`);
+
+        for (let i = 0; i < 25; i++) {
+            const api = new TAKAPI(url, new APIAuthCertificate(SERVER_CERT, SERVER_KEY));
+            assert.deepEqual(await api.fetch(new URL('/Marti/api/version', url)), '{"ok":true}');
+        }
+
+        assert.ok(connections <= 2, `${connections} connections opened for 25 requests`);
+        const shared = connections;
+
+        const other = new TAKAPI(url, new APIAuthCertificate(OTHER_CERT, SERVER_KEY));
+        await assert.rejects(other.fetch(new URL('/Marti/api/version', url)));
+
+        const verified = new TAKAPI(url, new APIAuthCertificate(SERVER_CERT, SERVER_KEY, { ca: SERVER_CERT, rejectUnauthorized: true }));
+        assert.deepEqual(await verified.fetch(new URL('/Marti/api/version', url)), '{"ok":true}');
+
+        assert.equal(connections, shared + 1);
+    } finally {
+        APIAuthCertificate.closeAll();
+        server.closeAllConnections();
+        await new Promise((resolve) => { server.close(resolve); });
+    }
+});

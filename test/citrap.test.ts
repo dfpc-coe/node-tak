@@ -1,16 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
-import { Client } from 'undici';
+import { Pool } from 'undici';
 import type { Dispatcher } from 'undici';
 import TAKAPI from '../lib/api.js';
 import { APIAuthCertificate } from '../lib/auth.js';
 import { parseCITrapReport, serializeCITrapReport } from '../lib/api/citrap.js';
 
-type RequestArgs = Parameters<Client['request']>[0];
+type RequestArgs = Parameters<Pool['request']>[0];
 
 // oxlint-disable-next-line typescript/unbound-method
-const originalRequest = Client.prototype.request;
+const originalRequest = Pool.prototype.request;
 
 function mockResponse(body: string, contentType: string, statusCode = 200): Dispatcher.ResponseData {
     return {
@@ -24,7 +24,7 @@ function mockResponse(body: string, contentType: string, statusCode = 200): Disp
 function mock(fn: (opts: RequestArgs) => Dispatcher.ResponseData): RequestArgs[] {
     const requests: RequestArgs[] = [];
 
-    Client.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
         requests.push(opts);
         return fn(opts);
     };
@@ -96,7 +96,7 @@ test('CITrap.list serialises the search and parses a JSON body served as text', 
         });
         assert.deepEqual(requests[0].headers, { Accept: 'application/json' });
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
@@ -111,7 +111,7 @@ test('CITrap.list rejects bad dates and subscribe without a clientUid before any
         assert.deepEqual(await api().CITrap.list({ subscribe: true, clientUid: 'ANDROID-1' }), []);
         assert.equal(requests[0].path, '/Marti/api/citrap?subscribe=true&clientUid=ANDROID-1');
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
@@ -160,7 +160,7 @@ test('CITrap.get requests XML and keeps template children in document order', as
             }]
         });
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
@@ -185,7 +185,7 @@ test('CITrap.xml & download surface TAK Server status codes', async () => {
         await assert.rejects(api().CITrap.xml('missing', { clientUid: 'u' }), (err: { status?: number }) => err.status === 404);
         await assert.rejects(api().CITrap.download('broken', { clientUid: 'u' }), (err: { status?: number }) => err.status === 500);
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
@@ -216,7 +216,7 @@ test('CITrap.create posts the Mission Package and parses the id served as text',
         assert.deepEqual(requests[0].headers, { 'Content-Type': 'application/zip' });
         assert.equal(requests[0].body, pkg);
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
@@ -245,7 +245,7 @@ test('CITrap.update sends reports & strings as XML and packages as zip', async (
         assert.deepEqual(requests[2].headers, { 'Content-Type': 'application/zip' });
         assert.equal(requests[2].body, pkg);
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
@@ -274,6 +274,6 @@ test('CITrap.attach names the file in Content-Disposition and delete removes the
 
         await assert.rejects(api().CITrap.delete('missing', { clientUid: 'u' }), (err: { status?: number }) => err.status === 404);
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });

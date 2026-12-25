@@ -2,16 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
 import Err from '@openaddresses/batch-error';
-import { Client } from 'undici';
+import { Pool } from 'undici';
 import type { Dispatcher } from 'undici';
 import TAKAPI from '../lib/api.js';
 import { APIAuthCertificate } from '../lib/auth.js';
 import { MissionSubscriberRole } from '../lib/api/mission.js';
 
-type RequestArgs = Parameters<Client['request']>[0];
+type RequestArgs = Parameters<Pool['request']>[0];
 
 // oxlint-disable-next-line typescript/unbound-method
-const originalRequest = Client.prototype.request;
+const originalRequest = Pool.prototype.request;
 
 function mockResponse(statusCode: number, contentType: string, body: string): Dispatcher.ResponseData {
     return {
@@ -25,7 +25,7 @@ function mockResponse(statusCode: number, contentType: string, body: string): Di
 test('Mission.setRole sends role as a bare query param and returns void', async () => {
     let captured: RequestArgs | undefined;
 
-    Client.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
         captured = opts;
         return mockResponse(200, 'text/plain', '');
     };
@@ -48,12 +48,12 @@ test('Mission.setRole sends role as a bare query param and returns void', async 
             '/Marti/api/missions/mission-1/role?clientUid=client-1&username=alice&role=MISSION_OWNER'
         );
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
 test('Mission.subscriptionRoles parses a list of subscribers with roles', async () => {
-    Client.prototype.request = async function(): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(): Promise<Dispatcher.ResponseData> {
         return mockResponse(200, 'application/json', JSON.stringify({
             data: [{
                 clientUid: 'client-1',
@@ -76,14 +76,14 @@ test('Mission.subscriptionRoles parses a list of subscribers with roles', async 
         assert.equal(res.data[0].username, 'alice');
         assert.equal(res.data[0].role.type, 'MISSION_SUBSCRIBER');
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
 test('Mission.unsubscribe issues a DELETE with uid query param', async () => {
     let captured: RequestArgs | undefined;
 
-    Client.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
         captured = opts;
         return mockResponse(200, 'text/plain', '');
     };
@@ -97,14 +97,14 @@ test('Mission.unsubscribe issues a DELETE with uid query param', async () => {
         assert.equal(captured.method, 'DELETE');
         assert.equal(captured.path, '/Marti/api/missions/mission-1/subscription?uid=client-1');
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
 test('Mission.latestFeats parses each CoT individually and isolates invalid CoTs', async () => {
     let captured: RequestArgs | undefined;
 
-    Client.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
         captured = opts;
         return mockResponse(200, 'application/xml', `
             <events>
@@ -147,12 +147,12 @@ test('Mission.latestFeats parses each CoT individually and isolates invalid CoTs
         assert.equal(event._attributes?.uid, 'uid-poisoned');
         assert.equal(event.detail?.contact?._attributes?.callsign, 'BRAVO');
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
 test('Mission.latestFeats returns empty results for an empty document', async () => {
-    Client.prototype.request = async function(): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(): Promise<Dispatcher.ResponseData> {
         return mockResponse(200, 'application/xml', '<events></events>');
     };
 
@@ -163,14 +163,14 @@ test('Mission.latestFeats returns empty results for an empty document', async ()
 
         assert.deepEqual(res, { features: [], invalid: [] });
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
 test('Mission.changes uses the guid changes endpoint for GUID missions', async () => {
     let captured: RequestArgs | undefined;
 
-    Client.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
         captured = opts;
         return mockResponse(200, 'application/json', JSON.stringify({
             version: '3', type: 'MissionChange', nodeId: 'n', data: []
@@ -186,14 +186,14 @@ test('Mission.changes uses the guid changes endpoint for GUID missions', async (
         assert.equal(captured.method, 'GET');
         assert.equal(captured.path, '/Marti/api/missions/guid/11111111-2222-3333-4444-555555555555/changes?secago=60');
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
 test('Mission.list uses the unpaged missions endpoint by default', async () => {
     let captured: RequestArgs | undefined;
 
-    Client.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
         captured = opts;
         return mockResponse(200, 'application/json', JSON.stringify({
             version: '3', type: 'Mission', data: []
@@ -210,14 +210,14 @@ test('Mission.list uses the unpaged missions endpoint by default', async () => {
         assert.equal(captured.method, 'GET');
         assert.equal(captured.path, '/Marti/api/missions?passwordProtected=true&tool=public');
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
 test('Mission.list with paged: true uses the pagedmissions endpoint', async () => {
     let captured: RequestArgs | undefined;
 
-    Client.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
         captured = opts;
         return mockResponse(200, 'application/json', JSON.stringify({
             version: '3', type: 'Mission', data: [{ name: 'alpha', guid: '11111111-2222-3333-4444-555555555555' }]
@@ -245,14 +245,14 @@ test('Mission.list with paged: true uses the pagedmissions endpoint', async () =
             '/Marti/api/pagedmissions?page=2&pagesize=25&sort=name&ascending=false&nameFilter=alp'
         );
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
 test('Mission.list sends limit, keyword, group & allGroups to the unpaged endpoint', async () => {
     let captured: RequestArgs | undefined;
 
-    Client.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
         captured = opts;
         return mockResponse(200, 'application/json', JSON.stringify({
             version: '3', type: 'Mission', data: []
@@ -278,14 +278,14 @@ test('Mission.list sends limit, keyword, group & allGroups to the unpaged endpoi
             '/Marti/api/missions?limit=25&page=1&sort=lastEdited&ascending=false&keyword=fire&keyword=flood&group=__ANON__&allGroups=true'
         );
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
 test('Mission.list sends the deprecated keywordFilter & groupFilter as keyword & group', async () => {
     let captured: RequestArgs | undefined;
 
-    Client.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
         captured = opts;
         return mockResponse(200, 'application/json', JSON.stringify({
             version: '3', type: 'Mission', data: []
@@ -303,14 +303,14 @@ test('Mission.list sends the deprecated keywordFilter & groupFilter as keyword &
         assert.ok(captured);
         assert.equal(captured.path, '/Marti/api/missions?keyword=fire&keyword=flood&group=__ANON__');
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
 test('Mission.list rejects keyword & group filters on the paged endpoint without a request', async () => {
     let called = false;
 
-    Client.prototype.request = async function(): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(): Promise<Dispatcher.ResponseData> {
         called = true;
         return mockResponse(200, 'application/json', JSON.stringify({ version: '3', type: 'Mission', data: [] }));
     };
@@ -329,14 +329,14 @@ test('Mission.list rejects keyword & group filters on the paged endpoint without
 
         assert.equal(called, false);
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
 test('Mission.count unwraps the mission count', async () => {
     let captured: RequestArgs | undefined;
 
-    Client.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
         captured = opts;
         return mockResponse(200, 'application/json', JSON.stringify({
             version: '3', type: 'Mission', data: 42
@@ -350,14 +350,14 @@ test('Mission.count unwraps the mission count', async () => {
         assert.ok(captured);
         assert.equal(captured.path, '/Marti/api/missioncount?tool=public');
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
 function mockRoutes(routes: Record<string, () => Dispatcher.ResponseData>): { paths: string[]; restore: () => void } {
     const paths: string[] = [];
 
-    Client.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
         const path = opts.path;
         paths.push(path);
         const route = routes[path];
@@ -365,7 +365,7 @@ function mockRoutes(routes: Record<string, () => Dispatcher.ResponseData>): { pa
         return route();
     };
 
-    return { paths, restore: () => { Client.prototype.request = originalRequest; } };
+    return { paths, restore: () => { Pool.prototype.request = originalRequest; } };
 }
 
 async function collect(stream: Readable): Promise<Buffer> {
@@ -434,7 +434,7 @@ test('Mission.getArchive throws on a TAK Server error instead of streaming an em
 test('Mission.parent uses the name parent endpoint and unwraps the mission', async () => {
     let captured: RequestArgs | undefined;
 
-    Client.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
         captured = opts;
         return mockResponse(200, 'application/json', JSON.stringify({
             version: '3', type: 'Mission', nodeId: 'n', data: { name: 'parent-1', guid: '11111111-2222-3333-4444-555555555555' }
@@ -452,14 +452,14 @@ test('Mission.parent uses the name parent endpoint and unwraps the mission', asy
         assert.equal(parent?.name, 'parent-1');
         assert.equal(parent?.description, '');
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
 test('Mission.parent resolves a GUID to a name first', async () => {
     const paths: string[] = [];
 
-    Client.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
         paths.push(opts.path);
 
         if (paths.length === 1) {
@@ -484,12 +484,12 @@ test('Mission.parent resolves a GUID to a name first', async () => {
         ]);
         assert.equal(parent?.name, 'parent-1');
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
 test('Mission.parent returns null when the mission has no parent', async () => {
-    Client.prototype.request = async function(): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(): Promise<Dispatcher.ResponseData> {
         return mockResponse(404, 'application/json', JSON.stringify({
             status: 'NOT_FOUND', code: 404, message: 'Not Found: Parent mission not found'
         }));
@@ -500,12 +500,12 @@ test('Mission.parent returns null when the mission has no parent', async () => {
 
         assert.equal(await api.Mission.parent('child-1'), null);
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
 test('Mission.parent rethrows a 404 for a missing mission', async () => {
-    Client.prototype.request = async function(): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(): Promise<Dispatcher.ResponseData> {
         return mockResponse(404, 'text/plain', '');
     };
 
@@ -517,14 +517,14 @@ test('Mission.parent rethrows a 404 for a missing mission', async () => {
             return true;
         });
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
 test('Mission.children returns the child missions', async () => {
     let captured: RequestArgs | undefined;
 
-    Client.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
         captured = opts;
         return mockResponse(200, 'application/json', JSON.stringify({
             version: '3', type: 'Mission', nodeId: 'n', data: [{ name: 'child-1', guid: '22222222-2222-3333-4444-555555555555' }]
@@ -542,12 +542,12 @@ test('Mission.children returns the child missions', async () => {
         assert.equal(children.data.length, 1);
         assert.equal(children.data[0].description, '');
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
 test('Mission.children returns an empty list when the mission has no children', async () => {
-    Client.prototype.request = async function(): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(): Promise<Dispatcher.ResponseData> {
         return mockResponse(404, 'application/json', JSON.stringify({
             status: 'NOT_FOUND', code: 404,
             message: 'Not Found: Child missions not found for parent mission guid 11111111-2222-3333-4444-555555555555'
@@ -561,12 +561,12 @@ test('Mission.children returns an empty list when the mission has no children', 
 
         assert.deepEqual(children.data, []);
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
 test('Mission.children rethrows a 404 for a missing mission', async () => {
-    Client.prototype.request = async function(): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(): Promise<Dispatcher.ResponseData> {
         return mockResponse(404, 'text/plain', '');
     };
 
@@ -578,14 +578,14 @@ test('Mission.children rethrows a 404 for a missing mission', async () => {
             return true;
         });
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
 test('Mission.setParent uses the guid endpoint and returns void', async () => {
     let captured: RequestArgs | undefined;
 
-    Client.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
         captured = opts;
         return mockResponse(200, 'text/plain', '');
     };
@@ -607,14 +607,14 @@ test('Mission.setParent uses the guid endpoint and returns void', async () => {
             '/Marti/api/missions/guid/11111111-2222-3333-4444-555555555555/parent/guid/22222222-2222-3333-4444-555555555555'
         );
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
 test('Mission.setParent uses the name endpoint when both are names', async () => {
     let captured: RequestArgs | undefined;
 
-    Client.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
         captured = opts;
         return mockResponse(200, 'text/plain', '');
     };
@@ -627,14 +627,14 @@ test('Mission.setParent uses the name endpoint when both are names', async () =>
         assert.ok(captured);
         assert.equal(captured.path, '/Marti/api/missions/child%201/parent/parent%201');
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
 test('Mission.setParent rejects a mission as its own parent without a request', async () => {
     let called = false;
 
-    Client.prototype.request = async function(): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(): Promise<Dispatcher.ResponseData> {
         called = true;
         return mockResponse(200, 'text/plain', '');
     };
@@ -649,14 +649,14 @@ test('Mission.setParent rejects a mission as its own parent without a request', 
 
         assert.equal(called, false);
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
 test('Mission.clearParent issues a DELETE on the guid parent endpoint', async () => {
     let captured: RequestArgs | undefined;
 
-    Client.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
         captured = opts;
         return mockResponse(200, 'text/plain', '');
     };
@@ -672,14 +672,14 @@ test('Mission.clearParent issues a DELETE on the guid parent endpoint', async ()
         assert.equal(captured.method, 'DELETE');
         assert.equal(captured.path, '/Marti/api/missions/guid/11111111-2222-3333-4444-555555555555/parent');
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
 test('Mission.update sends defaultRole alongside the current mission values', async () => {
     const captured: RequestArgs[] = [];
 
-    Client.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
         captured.push(opts);
         return mockResponse(200, 'application/json', JSON.stringify({
             version: '3',
@@ -724,14 +724,14 @@ test('Mission.update sends defaultRole alongside the current mission values', as
         assert.equal(url.searchParams.get('group'), '__ANON__');
         assert.equal(url.searchParams.get('allowDupe'), 'false');
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
 test('Mission.update omits defaultRole when it is not provided', async () => {
     const captured: RequestArgs[] = [];
 
-    Client.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
         captured.push(opts);
         return mockResponse(200, 'application/json', JSON.stringify({
             version: '3',
@@ -766,14 +766,14 @@ test('Mission.update omits defaultRole when it is not provided', async () => {
         assert.equal(url.searchParams.has('defaultRole'), false);
         assert.equal(url.searchParams.get('description'), 'next');
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
 test('Mission.setPassword issues a PUT on the guid password endpoint', async () => {
     let captured: RequestArgs | undefined;
 
-    Client.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
         captured = opts;
         return mockResponse(200, 'text/plain', '');
     };
@@ -793,14 +793,14 @@ test('Mission.setPassword issues a PUT on the guid password endpoint', async () 
         assert.equal(url.searchParams.get('password'), 'p%ss?w"rd');
         assert.equal((captured.headers as Record<string, string>).MissionAuthorization, 'Bearer mission-token');
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
 test('Mission.setPassword rejects an empty password without calling TAK Server', async () => {
     let called = false;
 
-    Client.prototype.request = async function(): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(): Promise<Dispatcher.ResponseData> {
         called = true;
         return mockResponse(200, 'text/plain', '');
     };
@@ -815,14 +815,14 @@ test('Mission.setPassword rejects an empty password without calling TAK Server',
 
         assert.equal(called, false);
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
 test('Mission.removePassword issues a DELETE on the name password endpoint', async () => {
     let captured: RequestArgs | undefined;
 
-    Client.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
         captured = opts;
         return mockResponse(200, 'text/plain', '');
     };
@@ -836,12 +836,12 @@ test('Mission.removePassword issues a DELETE on the name password endpoint', asy
         assert.equal(captured.method, 'DELETE');
         assert.equal(captured.path, '/Marti/api/missions/Test%20Mission/password?creatorUid=creator-1');
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
 test('Mission.get fills in defaultRole as MISSION_SUBSCRIBER when TAK Server omits it', async () => {
-    Client.prototype.request = async function(): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(): Promise<Dispatcher.ResponseData> {
         return mockResponse(200, 'application/json', JSON.stringify({
             version: '3', type: 'Mission', nodeId: 'n', data: [{ name: 'mission-1', guid: '11111111-2222-3333-4444-555555555555' }]
         }));
@@ -857,12 +857,12 @@ test('Mission.get fills in defaultRole as MISSION_SUBSCRIBER when TAK Server omi
             permissions: ['MISSION_READ', 'MISSION_WRITE']
         });
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
 test('Mission.get keeps an explicit defaultRole from TAK Server', async () => {
-    Client.prototype.request = async function(): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(): Promise<Dispatcher.ResponseData> {
         return mockResponse(200, 'application/json', JSON.stringify({
             version: '3', type: 'Mission', nodeId: 'n', data: [{
                 name: 'mission-1',
@@ -882,12 +882,12 @@ test('Mission.get keeps an explicit defaultRole from TAK Server', async () => {
             permissions: ['MISSION_READ']
         });
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
 test('Mission.list fills in defaultRole & description on each mission', async () => {
-    Client.prototype.request = async function(): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(): Promise<Dispatcher.ResponseData> {
         return mockResponse(200, 'application/json', JSON.stringify({
             version: '3', type: 'Mission', data: [
                 { name: 'mission-1', guid: '11111111-2222-3333-4444-555555555555' },
@@ -906,14 +906,14 @@ test('Mission.list fills in defaultRole & description on each mission', async ()
         assert.equal(res.data[1].description, 'set');
         assert.equal(res.data[1].defaultRole.type, MissionSubscriberRole.MISSION_OWNER);
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
 test('Mission.create trims the mission name before submitting it', async () => {
     let captured: RequestArgs | undefined;
 
-    Client.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
         captured = opts;
         return mockResponse(201, 'application/json', JSON.stringify({
             version: '3',
@@ -961,7 +961,7 @@ test('Mission.create trims the mission name before submitting it', async () => {
             `mission name must be trimmed in the request path, got: ${captured.path}`
         );
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
@@ -992,7 +992,7 @@ test('Mission.create keeps the creator token when keywords are set', async () =>
         passwordProtected: true
     };
 
-    Client.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
         requests.push(opts);
 
         const mission = opts.method === 'POST'
@@ -1024,7 +1024,7 @@ test('Mission.create keeps the creator token when keywords are set', async () =>
         assert.deepEqual(mission.keywords, ['alpha']);
         assert.equal(mission.token, 'create-token');
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
@@ -1043,7 +1043,7 @@ test('TAK Server JSON error envelopes are unwrapped into the error message', asy
         const api = new TAKAPI(new URL('https://tak.example.com'), new APIAuthCertificate('cert', 'key'));
 
         for (const [body, expected] of bodies) {
-            Client.prototype.request = async function(): Promise<Dispatcher.ResponseData> {
+            Pool.prototype.request = async function(): Promise<Dispatcher.ResponseData> {
                 return mockResponse(403, 'application/json', body);
             };
 
@@ -1062,6 +1062,6 @@ test('TAK Server JSON error envelopes are unwrapped into the error message', asy
             );
         }
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });

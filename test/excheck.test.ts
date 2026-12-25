@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
-import { Client } from 'undici';
+import { Pool } from 'undici';
 import type { Dispatcher } from 'undici';
 import TAKAPI, { MissionSubscriberRole } from '../lib/api.js';
 import { APIAuthCertificate } from '../lib/auth.js';
@@ -14,10 +14,10 @@ import {
     serializeExCheckTask
 } from '../lib/api/excheck.js';
 
-type RequestArgs = Parameters<Client['request']>[0];
+type RequestArgs = Parameters<Pool['request']>[0];
 
 // oxlint-disable-next-line typescript/unbound-method
-const originalRequest = Client.prototype.request;
+const originalRequest = Pool.prototype.request;
 
 function mockResponse(body: string, contentType = 'application/xml', statusCode = 200): Dispatcher.ResponseData {
     return {
@@ -31,7 +31,7 @@ function mockResponse(body: string, contentType = 'application/xml', statusCode 
 function mock(fn: (opts: RequestArgs) => Dispatcher.ResponseData): RequestArgs[] {
     const requests: RequestArgs[] = [];
 
-    Client.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
         requests.push(opts);
         return fn(opts);
     };
@@ -215,7 +215,7 @@ test('ExCheck templates: create, import, get, delete & tasks', async () => {
         assert.deepEqual(requests[5].headers, { 'Content-Type': 'application/xml' });
         assert.deepEqual(parseExCheckTask(requests[5].body as string), TASK);
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
@@ -278,7 +278,7 @@ test('ExCheck checklists: start, create, active, get, stop, delete & tasks', asy
         assert.deepEqual(parseExCheckChecklist(requests[1].body as string), CHECKLIST);
         assert.deepEqual(parseExCheckTask(requests[8].body as string), TASK);
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
@@ -304,6 +304,6 @@ test('ExCheck status & Data Sync references', async () => {
 
         await assert.rejects(api().ExCheck.get('missing'), (err: { status?: number }) => err.status === 404);
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });

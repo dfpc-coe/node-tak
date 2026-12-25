@@ -1,15 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
-import { Client } from 'undici';
+import { Pool } from 'undici';
 import type { Dispatcher } from 'undici';
 import TAKAPI from '../lib/api.js';
 import { APIAuthCertificate } from '../lib/auth.js';
 
-type RequestArgs = Parameters<Client['request']>[0];
+type RequestArgs = Parameters<Pool['request']>[0];
 
 // oxlint-disable-next-line typescript/unbound-method
-const originalRequest = Client.prototype.request;
+const originalRequest = Pool.prototype.request;
 
 function mockResponse(statusCode: number, contentType: string, body: string): Dispatcher.ResponseData {
     return {
@@ -26,7 +26,7 @@ async function capture(
 ): Promise<{ captured: RequestArgs, result: unknown }> {
     let captured: RequestArgs | undefined;
 
-    Client.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
         captured = opts;
         return response;
     };
@@ -37,7 +37,7 @@ async function capture(
         assert.ok(captured);
         return { captured, result };
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 }
 

@@ -1,6 +1,7 @@
 import fetch from './fetch.js';
 import { Type } from '@sinclair/typebox';
-import { Client } from 'undici';
+import crypto from 'node:crypto';
+import { Pool } from 'undici';
 import type { Dispatcher, RequestInit } from 'undici';
 import TAKAPI from './api.js';
 import stream2buffer  from './stream.js';
@@ -103,11 +104,63 @@ export type APIAuthCertificateOptions = {
     rejectUnauthorized?: boolean;
 };
 
+const POOL_IDLE_MS = 60_000;
+const POOL_KEEPALIVE_MS = 30_000;
+
+const pools = new Map<string, { pool: Pool; timer: NodeJS.Timeout }>();
+
+function closePool(id: string): void {
+    const entry = pools.get(id);
+    if (!entry) return;
+
+    pools.delete(id);
+    clearTimeout(entry.timer);
+    entry.pool.close().catch(() => {});
+}
+
 export class APIAuthCertificate extends APIAuth {
     cert: string;
     key: string;
     ca?: string;
     rejectUnauthorized: boolean;
+
+    /** Close every pooled TAK Server connection once its requests complete */
+    static closeAll(): void {
+        for (const id of Array.from(pools.keys())) closePool(id);
+    }
+
+    /**
+     * Connections are shared by every instance with the same server,
+     * certificate & verification settings, and closed after a minute unused
+     */
+    pool(origin: string): Pool {
+        const id = crypto.createHash('sha256')
+            .update(JSON.stringify([origin, this.cert, this.key, this.ca ?? null, this.rejectUnauthorized]))
+            .digest('base64');
+
+        const existing = pools.get(id);
+        if (existing) {
+            existing.timer.refresh();
+            return existing.pool;
+        }
+
+        const pool = new Pool(origin, {
+            keepAliveMaxTimeout: POOL_KEEPALIVE_MS,
+            connect: {
+                key: this.key,
+                cert: this.cert,
+                ca: this.ca,
+                rejectUnauthorized: this.rejectUnauthorized,
+            }
+        });
+
+        const timer = setTimeout(() => { closePool(id); }, POOL_IDLE_MS);
+        timer.unref();
+
+        pools.set(id, { pool, timer });
+
+        return pool;
+    }
 
     constructor(cert: string, key: string, opts: APIAuthCertificateOptions = {}) {
         super();
@@ -121,14 +174,7 @@ export class APIAuthCertificate extends APIAuth {
     async fetch(api: TAKAPI, url: URL, opts: any): Promise<any> {
         let req = typed<AuthFetchOptions>(opts);
 
-        const client = new Client(api.url.origin, {
-            connect: {
-                key: this.key,
-                cert: this.cert,
-                ca: this.ca,
-                rejectUnauthorized: this.rejectUnauthorized,
-            }
-        });
+        const client = this.pool(api.url.origin);
 
         if (typeof FormData !== 'undefined' && req.body instanceof FormData) {
             const multipart = await encodeMultipartFormData(req.body);

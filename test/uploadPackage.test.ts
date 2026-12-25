@@ -1,23 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
-import { Client } from 'undici';
+import { Pool } from 'undici';
 import type { IncomingHttpHeaders } from 'node:http';
 import type { Dispatcher } from 'undici';
 import TAKAPI from '../lib/api.js';
 import { APIAuthCertificate, APIAuthPassword } from '../lib/auth.js';
 import stream2buffer from '../lib/stream.js';
 
-type RequestArgs = Parameters<Client['request']>[0];
+type RequestArgs = Parameters<Pool['request']>[0];
 
 // oxlint-disable-next-line typescript/unbound-method
-const originalRequest = Client.prototype.request;
+const originalRequest = Pool.prototype.request;
 type ErrorWithCode = Error & { code?: string };
 
 test('Files.uploadPackage serializes multipart for certificate auth', async () => {
     let captured: RequestArgs | undefined;
 
-    Client.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
         captured = opts;
 
         return {
@@ -59,14 +59,14 @@ test('Files.uploadPackage serializes multipart for certificate auth', async () =
         assert.match(multipart, /zip-bytes/);
         assert.match(multipart, /--$/m);
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
 test('Files.upload falls back to application/octet-stream when name has no extension', async () => {
     let captured: RequestArgs | undefined;
 
-    Client.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
         captured = opts;
 
         return {
@@ -111,14 +111,14 @@ test('Files.upload falls back to application/octet-stream when name has no exten
         const body = await stream2buffer(captured.body);
         assert.equal(body.toString('utf8'), 'zip-bytes');
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
 test('Files.upload passes uid metadata for map item attachments', async () => {
     let captured: RequestArgs | undefined;
 
-    Client.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
         captured = opts;
 
         return {
@@ -156,7 +156,7 @@ test('Files.upload passes uid metadata for map item attachments', async () => {
         assert.ok(captured);
         assert.equal(captured.path, '/Marti/sync/upload?name=photo.jpg&keywords=&creatorUid=user-1&uid=marker-1');
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 

@@ -1,16 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
-import { Client } from 'undici';
+import { Pool } from 'undici';
 import type { Dispatcher } from 'undici';
 import TAKAPI from '../lib/api.js';
 import { APIAuthCertificate } from '../lib/auth.js';
 import { encodeFeedURL, decodeFeedURL } from '../lib/utils/video.js';
 
-type RequestArgs = Parameters<Client['request']>[0];
+type RequestArgs = Parameters<Pool['request']>[0];
 
 // oxlint-disable-next-line typescript/unbound-method
-const originalRequest = Client.prototype.request;
+const originalRequest = Pool.prototype.request;
 
 function mockResponse(body: unknown): Dispatcher.ResponseData {
     return {
@@ -50,7 +50,7 @@ test('decodeFeedURL restores the query', () => {
 test('Video.create encodes feeds on write and decodes on read', async () => {
     const requests: RequestArgs[] = [];
 
-    Client.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
         requests.push(opts);
 
         if (opts.method === 'POST') return mockResponse({});
@@ -87,6 +87,6 @@ test('Video.create encodes feeds on write and decodes on read', async () => {
 
         assert.equal(conn.feeds[0].url, 'srt://media.example.com:8890?streamid=read:stream');
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });

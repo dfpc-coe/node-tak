@@ -1,15 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
-import { Client } from 'undici';
+import { Pool } from 'undici';
 import type { Dispatcher } from 'undici';
 import TAKAPI from '../lib/api.js';
 import { APIAuthCertificate } from '../lib/auth.js';
 
-type RequestArgs = Parameters<Client['request']>[0];
+type RequestArgs = Parameters<Pool['request']>[0];
 
 // oxlint-disable-next-line typescript/unbound-method
-const originalRequest = Client.prototype.request;
+const originalRequest = Pool.prototype.request;
 
 function mockResponse(statusCode: number, contentType: string, body: string): Dispatcher.ResponseData {
     return {
@@ -35,7 +35,7 @@ const EVENTS = `<?xml version="1.0" encoding="UTF-8"?>
 test('Query.saFeats builds the cot/sa request and parses every event', async () => {
     let captured: RequestArgs | undefined;
 
-    Client.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
         captured = opts;
         return mockResponse(200, 'application/xml', EVENTS);
     };
@@ -64,14 +64,14 @@ test('Query.saFeats builds the cot/sa request and parses every event', async () 
         assert.deepEqual(feats[0].geometry, { type: 'Point', coordinates: [-104.9, 39.7, 1600] });
         assert.equal(feats[1].id, 'sensor-2');
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
 test('Query.sa resolves secago to an explicit window and rejects what TAK Server would refuse', async () => {
     let captured: RequestArgs | undefined;
 
-    Client.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
         captured = opts;
         return mockResponse(404, 'application/xml', '');
     };
@@ -95,19 +95,19 @@ test('Query.sa resolves secago to an explicit window and rejects what TAK Server
         await assert.rejects(api.Query.sa({ start: 'yesterday' }), /ISO 8601/);
         await assert.rejects(api.Query.sa({ secago: 0 }), /positive integer/);
 
-        Client.prototype.request = async function(): Promise<Dispatcher.ResponseData> {
+        Pool.prototype.request = async function(): Promise<Dispatcher.ResponseData> {
             return mockResponse(500, 'text/html', '<html>boom</html>');
         };
         await assert.rejects(api.Query.saFeats({ secago: 60 }), /failed: 500/);
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
 test('Query.saFeats omits optional params and returns [] for an empty 404 body', async () => {
     let captured: RequestArgs | undefined;
 
-    Client.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
         captured = opts;
         return mockResponse(404, 'application/xml', '');
     };
@@ -124,14 +124,14 @@ test('Query.saFeats omits optional params and returns [] for an empty 404 body',
         assert.equal(captured.path, '/Marti/api/cot/sa?start=2026-10-26T09%3A00%3A00.000Z&end=2026-10-26T11%3A00%3A00.000Z');
         assert.deepEqual(feats, []);
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
 test('Query.historyFeats returns [] for an empty body and parses a single event', async () => {
     let body = '';
 
-    Client.prototype.request = async function(): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(): Promise<Dispatcher.ResponseData> {
         return mockResponse(200, 'application/xml', body);
     };
 
@@ -151,6 +151,6 @@ test('Query.historyFeats returns [] for an empty body and parses a single event'
         assert.equal(feats.length, 1);
         assert.equal(feats[0].id, 'sensor-1');
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });

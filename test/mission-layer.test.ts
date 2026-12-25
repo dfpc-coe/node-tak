@@ -1,17 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
-import { Client } from 'undici';
+import { Pool } from 'undici';
 import type { Dispatcher } from 'undici';
 import { Value } from '@sinclair/typebox/value';
 import TAKAPI from '../lib/api.js';
 import { TAKList_MissionLayer } from '../lib/api/mission-layer.js';
 import { APIAuthCertificate } from '../lib/auth.js';
 
-type RequestArgs = Parameters<Client['request']>[0];
+type RequestArgs = Parameters<Pool['request']>[0];
 
 // oxlint-disable-next-line typescript/unbound-method
-const originalRequest = Client.prototype.request;
+const originalRequest = Pool.prototype.request;
 
 function mockResponse(statusCode: number, contentType: string, body: string): Dispatcher.ResponseData {
     return {
@@ -25,7 +25,7 @@ function mockResponse(statusCode: number, contentType: string, body: string): Di
 test('MissionLayer.attachUids files UIDs under a layer via the contents paths body', async () => {
     let captured: RequestArgs | undefined;
 
-    Client.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
         captured = opts;
         return mockResponse(200, 'text/plain', '');
     };
@@ -47,14 +47,14 @@ test('MissionLayer.attachUids files UIDs under a layer via the contents paths bo
             }
         });
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
 test('MissionLayer.attachUids uses the guid contents endpoint for GUID missions', async () => {
     let captured: RequestArgs | undefined;
 
-    Client.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
         captured = opts;
         return mockResponse(200, 'text/plain', '');
     };
@@ -74,14 +74,14 @@ test('MissionLayer.attachUids uses the guid contents endpoint for GUID missions'
             '/Marti/api/missions/guid/11111111-2222-3333-4444-555555555555/contents?creatorUid=alice'
         );
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
 test('MissionLayer.setParent re-parents layers via query params', async () => {
     let captured: RequestArgs | undefined;
 
-    Client.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
         captured = opts;
         return mockResponse(200, 'text/plain', '');
     };
@@ -102,14 +102,14 @@ test('MissionLayer.setParent re-parents layers via query params', async () => {
             '/Marti/api/missions/mission-1/layers/parent?layerUid=uid-1&layerUid=uid-2&parentUid=layer-2&creatorUid=alice'
         );
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
 test('MissionLayer.setParent omits parentUid to move a layer to the mission root', async () => {
     let captured: RequestArgs | undefined;
 
-    Client.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
         captured = opts;
         return mockResponse(200, 'text/plain', '');
     };
@@ -129,14 +129,14 @@ test('MissionLayer.setParent omits parentUid to move a layer to the mission root
             '/Marti/api/missions/guid/11111111-2222-3333-4444-555555555555/layers/parent?layerUid=uid-1&creatorUid=alice'
         );
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
 test('MissionLayer.rename & MissionLog.delete encode the identifier in the path', async () => {
     const paths: string[] = [];
 
-    Client.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
         paths.push(opts.path);
         return mockResponse(200, 'text/plain', '');
     };
@@ -152,14 +152,14 @@ test('MissionLayer.rename & MissionLog.delete encode the identifier in the path'
             '/Marti/api/missions/logs/entries/..%2F..%2Fmission-1'
         ]);
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
 test('MissionLayer.list uses the guid layers endpoint for GUID missions', async () => {
     let captured: RequestArgs | undefined;
 
-    Client.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
         captured = opts;
         return mockResponse(200, 'application/json', JSON.stringify({
             version: '3', type: 'MissionLayer', nodeId: 'n',
@@ -177,14 +177,14 @@ test('MissionLayer.list uses the guid layers endpoint for GUID missions', async 
         assert.equal(captured.path, '/Marti/api/missions/guid/11111111-2222-3333-4444-555555555555/layers');
         assert.deepEqual(res.data[0].uids, []);
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 
 test('MissionLayer.get fetches a single layer by uid', async () => {
     const paths: string[] = [];
 
-    Client.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
         paths.push(opts.path);
         return mockResponse(200, 'application/json', JSON.stringify({
             version: '3', type: 'MissionLayer', nodeId: 'n',
@@ -206,7 +206,7 @@ test('MissionLayer.get fetches a single layer by uid', async () => {
         assert.deepEqual(byGuid.data.uids, []);
         assert.equal(byName.data.uid, 'layer-1');
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 

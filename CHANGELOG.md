@@ -12,6 +12,13 @@
 
 ### Pending
 
+### v12.47.0 - 2026-12-24
+
+- :rocket: `write()` with `stripFlow` copies the CoT directly instead of through a JSON round trip. The copy is identical and the caller's CoT is still never modified
+- :rocket: `APIAuthCertificate` reuses TAK Server connections instead of opening a new TLS connection for every request. Connections are shared by every instance with the same server, certificate & verification settings, idle ones close within 30 seconds, and `APIAuthCertificate.closeAll()` closes them on demand
+- :bug: An incoming `<event>` that never closed was held in memory without limit, and each chunk received re-scanned everything held. A connection now holds at most `maxEventSize` characters (default 64 MiB) of an unclosed event, then emits `'error'` and closes, and only newly received data is scanned. Data outside an `<event>` is no longer retained - BTY-2026-06-06-node-tak-Receive-Buffer-Growth
+- :tada: Add `maxEventSize` to `TAKOptions`
+
 ### v12.46.1 - 2026-12-24
 
 - :bug: `Video.update()`, `Repeater.delete()` & `Files.adminDelete()` encode their ID in the request path

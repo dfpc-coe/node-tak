@@ -1,15 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
-import { Client } from 'undici';
+import { Pool } from 'undici';
 import type { Dispatcher } from 'undici';
 import TAKAPI from '../lib/api.js';
 import { APIAuthCertificate } from '../lib/auth.js';
 
-type RequestArgs = Parameters<Client['request']>[0];
+type RequestArgs = Parameters<Pool['request']>[0];
 
 // oxlint-disable-next-line typescript/unbound-method
-const originalRequest = Client.prototype.request;
+const originalRequest = Pool.prototype.request;
 
 function mockResponse(statusCode: number, contentType: string, body: string | Buffer): Dispatcher.ResponseData {
     return {
@@ -61,7 +61,7 @@ async function collect(stream: Readable): Promise<Buffer> {
 function mockRoutes(routes: Record<string, () => Dispatcher.ResponseData>): { paths: string[]; restore: () => void } {
     const paths: string[] = [];
 
-    Client.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
         // undici rejects a missing method with UND_ERR_INVALID_ARG - APIAuthCertificate must default it
         assert.equal(typeof opts.method, 'string', `method must be set for ${opts.path}`);
 
@@ -72,7 +72,7 @@ function mockRoutes(routes: Record<string, () => Dispatcher.ResponseData>): { pa
         return route();
     };
 
-    return { paths, restore: () => { Client.prototype.request = originalRequest; } };
+    return { paths, restore: () => { Pool.prototype.request = originalRequest; } };
 }
 
 function api(): TAKAPI {
@@ -266,7 +266,7 @@ test('Certificate.probe classifies a BadCredentialsException without a revocatio
 });
 
 test('Certificate.probe classifies a TLS handshake failure as tls', async () => {
-    Client.prototype.request = async function(): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(): Promise<Dispatcher.ResponseData> {
         const err = new Error('fetch failed') as Error & { cause?: Error };
         err.cause = Object.assign(new Error('write EPROTO SSL routines:ssl3_read_bytes:sslv3 alert bad certificate'), { code: 'EPROTO' });
         throw err;
@@ -279,7 +279,7 @@ test('Certificate.probe classifies a TLS handshake failure as tls', async () => 
         assert.equal(res.reason, 'tls');
         assert.match(res.message ?? '', /EPROTO/);
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });
 

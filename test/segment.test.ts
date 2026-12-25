@@ -1,16 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
-import { Client } from 'undici';
+import { Pool } from 'undici';
 import type { Dispatcher } from 'undici';
 import TAKAPI from '../lib/api.js';
 import { APIAuthCertificate } from '../lib/auth.js';
 import { segment } from '../lib/utils/segment.js';
 
-type RequestArgs = Parameters<Client['request']>[0];
+type RequestArgs = Parameters<Pool['request']>[0];
 
 // oxlint-disable-next-line typescript/unbound-method
-const originalRequest = Client.prototype.request;
+const originalRequest = Pool.prototype.request;
 
 const TRAVERSAL = '../../victim-mission/role?clientUid=EVIL&x=';
 const ENCODED = encodeURIComponent(TRAVERSAL);
@@ -30,7 +30,7 @@ test('segment refuses empty and dot segments', () => {
 test('IDs stay inside their own endpoint', async () => {
     const requests: RequestArgs[] = [];
 
-    Client.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
+    Pool.prototype.request = async function(opts: RequestArgs): Promise<Dispatcher.ResponseData> {
         requests.push(opts);
 
         return {
@@ -63,6 +63,6 @@ test('IDs stay inside their own endpoint', async () => {
         await assert.rejects(api.MissionLayer.rename('mission', '..', { name: 'name', creatorUid: 'uid' }), /Invalid path segment/);
         assert.equal(requests.length, 6);
     } finally {
-        Client.prototype.request = originalRequest;
+        Pool.prototype.request = originalRequest;
     }
 });

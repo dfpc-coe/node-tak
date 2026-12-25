@@ -8,8 +8,9 @@ import tls from 'node:tls';
 import TAKAPI from './lib/api.js';
 import { TAKAuth } from './lib/auth.js';
 import { CoTCache } from './lib/cot-cache.js';
+import { CoTFramer, DEFAULT_MAX_EVENT_SIZE, nextEvent } from './lib/framer.js';
+import { jsonClone } from './lib/utils/json-clone.js';
 import { Queue } from './lib/utils/queue.js';
-import { typed } from './lib/utils/typed.js';
 export * from './lib/auth.js';
 export * from './lib/cot-cache.js';
 export * from './lib/utils/html-error.js';
@@ -90,6 +91,12 @@ export type TAKOptions = {
      *  increase per-write latency and the size of each socket write.
      *  @default 64 */
     socketBatchSize?: number;
+
+    /** Maximum number of characters of a single incoming `<event>` held
+     *  while waiting for it to close. A connection that exceeds it emits
+     *  `'error'` and is closed.
+     *  @default 67_108_864 */
+    maxEventSize?: number;
 };
 
 export type WriteOptions = {
@@ -108,8 +115,8 @@ function isSet<T extends number | string>(value: T | undefined): value is T {
 }
 
 function cloneCoT(cot: CoT): CoT {
-    const cloned = new CoT(typed<CoT['raw']>(JSON.parse(JSON.stringify(cot.raw))));
-    cloned.metadata = typed<CoT['metadata']>(JSON.parse(JSON.stringify(cot.metadata)));
+    const cloned = new CoT(jsonClone(cot.raw));
+    cloned.metadata = cot.metadata;
     cloned.path = cot.path;
 
     return cloned;
@@ -126,6 +133,7 @@ export default class TAK extends EventEmitter {
     writing: boolean;
     writeQueueSize: number;
     socketBatchSize: number;
+    maxEventSize: number;
 
     cotOptions: CoTOptions;
     cache?: CoTCache;
@@ -161,6 +169,7 @@ export default class TAK extends EventEmitter {
         this.writing = false;
         this.writeQueueSize = isSet(opts.writeQueueSize) ? opts.writeQueueSize : DEFAULT_WRITE_QUEUE_SIZE;
         this.socketBatchSize = isSet(opts.socketBatchSize) ? opts.socketBatchSize : DEFAULT_SOCKET_BATCH_SIZE;
+        this.maxEventSize = isSet(opts.maxEventSize) ? opts.maxEventSize : DEFAULT_MAX_EVENT_SIZE;
 
         this.cotOptions = opts.cot ?? {};
         this.cache = opts.cache;
@@ -229,24 +238,24 @@ export default class TAK extends EventEmitter {
                 void this.ping();
             });
 
-            let buff = '';
+            const framer = new CoTFramer(this.maxEventSize);
             const onData = async (data: Buffer): Promise<void> => {
-                if (client !== this.client) return;
-                // Eventually Parse ProtoBuf
-                buff = buff + data.toString().replaceAll(REGEX_CONTROL, '');
+                if (client !== this.client || client.destroyed) return;
 
-                let offset = 0;
-                for (
-                    let result = TAK.nextCoT(buff, offset);
-                    result;
-                    result = TAK.nextCoT(buff, offset)
-                ) {
-                    offset = result.end;
+                let events: string[];
+                try {
+                    // Eventually Parse ProtoBuf
+                    events = framer.push(data.toString().replaceAll(REGEX_CONTROL, ''));
+                } catch (err) {
+                    client.destroy(err instanceof Error ? err : new Error(String(err)));
+                    return;
+                }
 
+                for (const event of events) {
                     try {
                         const cot = this.cache
-                            ? this.cache.parse(result.event, this.cotOptions)
-                            : CoTParser.from_xml(result.event, this.cotOptions);
+                            ? this.cache.parse(event, this.cotOptions)
+                            : CoTParser.from_xml(event, this.cotOptions);
 
                         if (
                             cot.raw.event._attributes.type === 't-x-c-t-r'
@@ -271,12 +280,10 @@ export default class TAK extends EventEmitter {
                     } catch (e) {
                         console.error(
                             `Error parsing CoT: ${e instanceof Error ? e.message : String(e)}`,
-                            result.event,
+                            event,
                         );
                     }
                 }
-
-                if (offset) buff = buff.slice(offset);
             };
 
             client
@@ -516,21 +523,7 @@ export default class TAK extends EventEmitter {
      * along with the index immediately following it
      */
     static nextCoT(str: string, offset = 0): null | { event: string; end: number } {
-        let start = str.indexOf('<event', offset);
-
-        // Match <event .../> or <event> but not <events>
-        while (start !== -1 && str[start + 6] !== ' ' && str[start + 6] !== '>') {
-            start = str.indexOf('<event', start + 6);
-        }
-
-        if (start === -1) return null;
-
-        const close = str.indexOf('</event>', start);
-        if (close === -1) return null;
-
-        const end = close + 8;
-
-        return { event: str.slice(start, end), end };
+        return nextEvent(str, offset);
     }
 }
 
