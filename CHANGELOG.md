@@ -39,7 +39,7 @@
 ### v12.46.0 - 2026-12-24
 
 - :arrow_up: Update `@inquirer/prompts` to v10
-- :tada: `APIAuthCertificate` accepts an optional `{ ca, rejectUnauthorized }` to verify the TAK Server certificate. Verification remains off by default, matching `TAK.connect()`
+- :tada: `APIAuthCertificate` accepts an optional `{ ca, rejectUnauthorized }` to verify the TAK Server certificate. Verification remains off by default, matching `TAK.connect()` - Credit @tonghuaroot & @beartester34 - BTY-2026-12-23-TAK-Server-Certificate-Not-Verified
 
 ### v12.45.0 - 2026-12-24
 
