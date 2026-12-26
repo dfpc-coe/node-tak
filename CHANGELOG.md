@@ -12,6 +12,10 @@
 
 ### Pending
 
+### v12.48.2 - 2026-12-25
+
+- :bug: The CLI created `~/.tak.json`, which holds the client certificate & private key, with default permissions, readable by other local users on most systems. It is now created as `0600`, an existing file is tightened when it is loaded or saved, and the P12 Container Password prompt no longer echoes input - BTY-2026-12-25-node-tak-CLI-Profile-File-Readable-By-Other-Local-Users
+
 ### v12.48.1 - 2026-12-25
 
 - :bug: The Certificate calls placed `hash` & `ids` into the request path as written, and the Mission, Mission Layer, Mission Property, Mission Invite, CITrap, ExCheck, Files, Query, Injector, Video & User Management calls encoded their identifiers but accepted `.` & `..`, which shorten the path by one segment. Every identifier placed in a path is now encoded as a single segment and `.`, `..` & empty values are refused - BTY-2026-12-25-Unencoded-Values-In-Request-Paths

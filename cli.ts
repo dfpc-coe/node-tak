@@ -15,6 +15,7 @@ import Commands, {
     type ParsedArgs,
 } from './lib/commands.js';
 import { typed } from './lib/utils/typed.js';
+import { writePrivateFile, restrictPrivateFile } from './lib/utils/private-file.js';
 import { select, confirm, number, input, password, Separator } from '@inquirer/prompts';
 
 function lookup<T>(record: Record<string, T>, key: string): T | undefined {
@@ -46,6 +47,7 @@ let config: Static<typeof CommandConfig>;
 
 try {
     config = typed<Static<typeof CommandConfig>>(JSON.parse(String(await fs.readFile(configPath))));
+    await restrictPrivateFile(configPath);
 } catch (err) {
     if (err instanceof Error && err.message.includes('no such file or directory')) {
         const answer = await confirm({
@@ -63,10 +65,7 @@ try {
             profiles: {}
         };
 
-        await fs.writeFile(
-            configPath,
-            JSON.stringify(config, null, 4)
-        )
+        await writePrivateFile(configPath, JSON.stringify(config, null, 4));
     } else {
         throw err;
     }
@@ -161,16 +160,13 @@ if (!command) {
     });
 }
 
-await fs.writeFile(
-    configPath,
-    JSON.stringify(config, null, 4)
-)
+await writePrivateFile(configPath, JSON.stringify(config, null, 4));
 
 
 let auth = config.profiles[profile].auth;
 
 if (authPath) {
-    const p12Password = process.env.TAK_P12_PASSWORD || await input({ message: 'P12 Container Password' });
+    const p12Password = process.env.TAK_P12_PASSWORD || await password({ message: 'P12 Container Password' });
 
     const certs = getPemFromP12(authPath, p12Password)
 
