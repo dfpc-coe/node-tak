@@ -12,6 +12,8 @@
 
 ### Pending
 
+- :bug: `Files.delete()` sent `DELETE /Marti/sync/delete`, which TAK Server answers with a 403. It now uses `DELETE /Marti/api/files/{hash}`
+
 ### v12.48.2 - 2026-12-25
 
 - :bug: The CLI created `~/.tak.json`, which holds the client certificate & private key, with default permissions, readable by other local users on most systems. It is now created as `0600`, an existing file is tightened when it is loaded or saved, and the P12 Container Password prompt no longer echoes input - BTY-2026-12-25-node-tak-CLI-Profile-File-Readable-By-Other-Local-Users
