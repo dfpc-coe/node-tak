@@ -93,8 +93,7 @@ export default class CredentialCommands extends Commands {
 
         const res: {
             signedCert: string;
-            ca0?: string;
-            ca1?: string;
+            [ca: `ca${number}`]: string | undefined;
         } = typed(await this.api.fetch(url, {
             method: 'POST',
             nocookies: true,
@@ -106,10 +105,13 @@ export default class CredentialCommands extends Commands {
         if (!res.signedCert.endsWith('\n')) cert = cert + '\n';
         cert = cert + '-----END CERTIFICATE-----';
 
+        // TAK Server returns one `ca<N>` field for every certificate of its signing chain
         const chain: string[] = [];
-
-        if (res.ca0) chain.push(res.ca0);
-        if (res.ca1) chain.push(res.ca1);
+        let ca = res.ca0;
+        while (ca) {
+            chain.push(ca);
+            ca = res[`ca${chain.length}`];
+        }
 
         return {
             ca: chain,
