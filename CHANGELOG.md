@@ -13,6 +13,7 @@
 ### Pending
 
 - :bug: `Files.delete()` sent `DELETE /Marti/sync/delete`, which TAK Server answers with a 403. It now uses `DELETE /Marti/api/files/{hash}`
+- :bug: `Files.config()` returned a 404 from TAK Server 5.9-RELEASE-39, which serves it at `/Marti/api/files/config`. That path is tried first, then the old `/files/api/config`
 
 ### v12.48.2 - 2026-12-25
 
