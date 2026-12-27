@@ -236,8 +236,8 @@ export default class FileCommands extends Commands {
 
     // oxlint-disable-next-line typescript/no-explicit-any
     async delete(hash: string): Promise<any> {
-        const url = new URL(`/Marti/sync/delete`, this.api.url);
-        url.searchParams.append('hash', hash)
+        // TAK Server denies DELETE on /Marti/sync/delete with a 403
+        const url = new URL(`/Marti/api/files/${segment(hash)}`, this.api.url);
 
         return this.api.fetch(url, {
             method: 'DELETE',
