@@ -236,8 +236,8 @@ export default class FileCommands extends Commands {
 
     // oxlint-disable-next-line typescript/no-explicit-any
     async delete(hash: string): Promise<any> {
-        const url = new URL(`/Marti/sync/delete`, this.api.url);
-        url.searchParams.append('hash', hash)
+        // TAK Server denies DELETE on /Marti/sync/delete with a 403
+        const url = new URL(`/Marti/api/files/${segment(hash)}`, this.api.url);
 
         return this.api.fetch(url, {
             method: 'DELETE',
@@ -373,11 +373,21 @@ export default class FileCommands extends Commands {
     }
 
     async config(): Promise<Static<typeof Config>> {
-        const url = new URL('/files/api/config', this.api.url);
-
-        return typed(await this.api.fetch(url, {
+        const get = (path: string) => this.api.fetch(new URL(path, this.api.url), {
             method: 'GET'
-        }));
+        });
+
+        let res: unknown;
+        try {
+            res = await get('/Marti/api/files/config');
+        } catch (err) {
+            if (!(err instanceof Err) || err.status !== 404) throw err;
+
+            // Older releases, 5.9-RELEASE-24 among them, serve it here
+            res = await get('/files/api/config');
+        }
+
+        return typed(res);
     }
 }
 
