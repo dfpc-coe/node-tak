@@ -12,7 +12,11 @@
 
 ### Pending
 
+### v12.50.0 - 2026-12-28
+
 - :bug: `Credentials.generate()` returned only `ca0` & `ca1` of the signing chain, so with a longer chain (Root, Intermediate & signing CA) the Root was missing. Every CA TAK Server returns is now kept
+- :bug: `Credentials.generate()` wrote the new private key to a file in the temp directory, readable by other local users on most systems, while the Certificate Signing Request was built. The key & request are now created in memory and `pem` is no longer a runtime dependency. The key is returned as PKCS#8 (`BEGIN PRIVATE KEY`)
+- :tada: `Credentials.p12()` builds a password protected P12 container and `Credentials.export()` writes the client certificate to disk as a P12 container or as PEM certificate & key files. Available in the CLI as `tak credential export --type <p12|pem>`
 
 ### v12.49.0 - 2026-12-27
 

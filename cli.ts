@@ -30,6 +30,10 @@ const parsed = parseArgs({
         profile: { type: 'string' },
         format: { type: 'string' },
         auth: { type: 'string' },
+        type: { type: 'string' },
+        output: { type: 'string' },
+        name: { type: 'string' },
+        force: { type: 'boolean' },
     },
 });
 
@@ -164,9 +168,10 @@ await writePrivateFile(configPath, JSON.stringify(config, null, 4));
 
 
 let auth = config.profiles[profile].auth;
+let p12Password = process.env.TAK_P12_PASSWORD;
 
 if (authPath) {
-    const p12Password = process.env.TAK_P12_PASSWORD || await password({ message: 'P12 Container Password' });
+    p12Password = process.env.TAK_P12_PASSWORD || await password({ message: 'P12 Container Password' });
 
     const certs = getPemFromP12(authPath, p12Password)
 
@@ -203,7 +208,7 @@ if (command === 'stream') {
 
     const tak = new TAKAPI(
         new URL('https://' + config.profiles[profile].host + ':' + config.profiles[profile].ports.marti),
-        new APIAuthCertificate(auth.cert, auth.key)
+        new APIAuthCertificate(auth.cert, auth.key, { ca: auth.ca })
     );
 
     const invokeTest = tak[CommandList[command]];
@@ -251,6 +256,22 @@ if (command === 'stream') {
 
     if (format && !formats.includes(format)) {
         throw new Error(`tak ${command} ${subcommand} does not support --format ${format}. Supported formats are: ${formats.join(",")}`);
+    }
+
+    if (command === 'credential' && subcommand === 'export') {
+        if (typeof args.type !== 'string') {
+            args.type = await select({
+                message: 'Choose an export type',
+                choices: [
+                    { name: 'P12 Container', value: 'p12' },
+                    { name: 'PEM Certificate & Key', value: 'pem' }
+                ]
+            });
+        }
+
+        if (args.type === 'p12') {
+            args.password = p12Password || await password({ message: 'P12 Container Password' });
+        }
     }
 
     try {

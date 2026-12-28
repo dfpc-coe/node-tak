@@ -53,3 +53,61 @@ test('restrictPrivateFile - reports whether it changed the mode', { skip }, asyn
         await fs.rm(dir, { recursive: true });
     }
 });
+
+test('writePrivateFile - overwrite false refuses an existing file or symlink', { skip }, async () => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'node-tak-'));
+
+    try {
+        await fs.writeFile(path.join(dir, 'exists'), 'old');
+        await fs.symlink(path.join(dir, 'elsewhere'), path.join(dir, 'link'));
+
+        await assert.rejects(writePrivateFile(path.join(dir, 'exists'), 'new', { overwrite: false }), { code: 'EEXIST' });
+        await assert.rejects(writePrivateFile(path.join(dir, 'link'), 'new', { overwrite: false }), { code: 'EEXIST' });
+
+        assert.equal(String(await fs.readFile(path.join(dir, 'exists'))), 'old');
+        assert.deepEqual((await fs.readdir(dir)).sort(), ['exists', 'link']);
+    } finally {
+        await fs.rm(dir, { recursive: true });
+    }
+});
+
+test('writePrivateFile - overwrite never writes into the old open file', { skip }, async () => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'node-tak-'));
+    const file = path.join(dir, 'tak.key');
+
+    try {
+        await fs.writeFile(file, 'old');
+        await fs.chmod(file, 0o644);
+        const held = await fs.open(file, 'r');
+
+        try {
+            await writePrivateFile(file, 'secret');
+            assert.equal(String(await held.readFile()), 'old');
+        } finally {
+            await held.close();
+        }
+
+        assert.equal(String(await fs.readFile(file)), 'secret');
+        assert.equal((await fs.stat(file)).mode & 0o777, 0o600);
+        assert.deepEqual(await fs.readdir(dir), ['tak.key']);
+    } finally {
+        await fs.rm(dir, { recursive: true });
+    }
+});
+
+test('writePrivateFile - a symlinked file stays a symlink', { skip }, async () => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'node-tak-'));
+
+    try {
+        await fs.writeFile(path.join(dir, 'real'), 'old');
+        await fs.symlink(path.join(dir, 'real'), path.join(dir, 'link'));
+
+        await writePrivateFile(path.join(dir, 'link'), 'new');
+
+        assert.equal((await fs.lstat(path.join(dir, 'link'))).isSymbolicLink(), true);
+        assert.equal(String(await fs.readFile(path.join(dir, 'real'))), 'new');
+        assert.equal((await fs.stat(path.join(dir, 'real'))).mode & 0o777, 0o600);
+    } finally {
+        await fs.rm(dir, { recursive: true });
+    }
+});

@@ -60,6 +60,26 @@ tak mission list
 tak package list
 ```
 
+### Exporting Credentials
+
+Write the client certificate of a profile to disk as a P12 container, or as PEM
+certificate & key files. Files are named after the Common Name of the certificate
+unless `--name` is given and are only readable by the current user. The `--output`
+directory is created if it does not exist.
+
+```
+tak credential export --type p12 --output ./certs
+tak credential export --type pem --output ./certs --name alice
+```
+
+Combine with `--auth` to convert an existing P12 file to PEM files
+
+```
+tak credential export --auth alice.p12 --type pem
+```
+
+Existing files are not replaced unless `--force` is given
+
 ### Command Line Args
 
 The following command line args are supported by all or many
@@ -81,7 +101,7 @@ _Output Raw JSON where possible_
 
 | Variable | Notes |
 | -------- | ----- |
-| `TAK_P12_PASSWORD` | Avoid the P12 Password prompt when using in a script |
+| `TAK_P12_PASSWORD` | Avoid the P12 Password prompt when reading or exporting a P12 in a script |
 
 ## SDK Usage Examples
 

@@ -33,7 +33,7 @@
         "@tak-ps/node-p12": "^1.0.1",
         "@tak-ps/xml-js": "^3.0.0",
         "mime": "^4.0.7",
-        "pem": "^1.14.8",
+        "node-forge": "^1.5.0",
         "undici": "^8.0.0"
     },
     "peerDependencies": {
@@ -42,7 +42,7 @@
     "devDependencies": {
         "@inquirer/prompts": "^10.0.2",
         "@types/node": "^26.0.0",
-        "@types/pem": "^1.14.4",
+        "@types/node-forge": "^1.3.14",
         "c8": "^12.0.0",
         "oxlint": "^1.94.0",
         "oxlint-tsgolint": "^7.0.2007",
