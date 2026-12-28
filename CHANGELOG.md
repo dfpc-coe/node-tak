@@ -12,6 +12,8 @@
 
 ### Pending
 
+- :bug: `Credentials.generate()` returned only `ca0` & `ca1` of the signing chain, so with a longer chain (Root, Intermediate & signing CA) the Root was missing. Every CA TAK Server returns is now kept
+
 ### v12.49.0 - 2026-12-27
 
 - :bug: `Files.delete()` sent `DELETE /Marti/sync/delete`, which TAK Server answers with a 403. It now uses `DELETE /Marti/api/files/{hash}`
