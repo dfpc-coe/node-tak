@@ -12,6 +12,10 @@
 
 ### Pending
 
+### v12.52.0 - 2026-12-29
+
+- :bug: `destroy()` keeps an `error` listener on the discarded socket so a late socket error, such as the peer closing before the TLS handshake completes, no longer throws an uncaught exception
+
 ### v12.51.0 - 2026-12-29
 
 - :tada: `Credentials.generate()` accepts a `clientUid` to enroll the certificate with, which TAK Server compares against the UID of SA messages when `validateClientUid` is enabled. Defaults to `<username> (ETL)` as before

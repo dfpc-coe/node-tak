@@ -37,7 +37,7 @@
         "undici": "^8.0.0"
     },
     "peerDependencies": {
-        "@tak-ps/node-cot": "^14.64.0"
+        "@tak-ps/node-cot": "^14.69.0"
     },
     "devDependencies": {
         "@inquirer/prompts": "^10.0.2",
