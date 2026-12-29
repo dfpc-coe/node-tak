@@ -12,6 +12,10 @@
 
 ### Pending
 
+### v12.51.0 - 2026-12-29
+
+- :tada: `Credentials.generate()` accepts a `clientUid` to enroll the certificate with, which TAK Server compares against the UID of SA messages when `validateClientUid` is enabled. Defaults to `<username> (ETL)` as before
+
 ### v12.50.0 - 2026-12-28
 
 - :bug: `Credentials.generate()` returned only `ca0` & `ca1` of the signing chain, so with a longer chain (Root, Intermediate & signing CA) the Root was missing. Every CA TAK Server returns is now kept

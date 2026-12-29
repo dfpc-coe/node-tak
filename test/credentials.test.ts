@@ -29,3 +29,31 @@ test('Credentials.generate returns the CAs there are for a shorter chain', async
     assert.deepEqual((await generate({ ca0: 'Signing', ca1: 'Root' })).ca, ['Signing', 'Root']);
     assert.deepEqual((await generate({})).ca, []);
 });
+
+/** The `clientUid` that `generate()` enrolls the certificate with */
+async function enrolledUid(opts?: Parameters<Credentials['generate']>[0]): Promise<string | null> {
+    let uid: string | null = null;
+
+    const api = {
+        url: new URL('https://tak.example.com:8446'),
+        auth: new APIAuthPassword('alice', 'secret'),
+        fetch: async (url: URL) => {
+            if (url.pathname.endsWith('/tls/config')) return CONFIG;
+            uid = url.searchParams.get('clientUid');
+            return { signedCert: 'leaf\n' };
+        }
+    } as unknown as TAKAPI;
+
+    await new Credentials(api).generate(opts);
+
+    return uid;
+}
+
+test('Credentials.generate enrolls with the given clientUid', async () => {
+    assert.equal(await enrolledUid({ clientUid: 'ANDROID-CloudTAK-alice' }), 'ANDROID-CloudTAK-alice');
+});
+
+test('Credentials.generate enrolls as "<username> (ETL)" without a clientUid', async () => {
+    assert.equal(await enrolledUid(), 'alice (ETL)');
+    assert.equal(await enrolledUid({ username: 'bob' }), 'bob (ETL)');
+});

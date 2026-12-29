@@ -203,8 +203,13 @@ export default class CredentialCommands extends Commands {
         };
     }
 
+    /**
+     * @param opts.clientUid - UID TAK Server records against the certificate. With `validateClientUid`
+     *                         enabled it must equal the UID of every SA message the certificate sends
+     */
     async generate(opts: {
         username?: string
+        clientUid?: string
     } = {}): Promise<Static<typeof CertificateResponse>> {
         let username: string;
         const headers: Record<string, string> = {
@@ -250,7 +255,7 @@ export default class CredentialCommands extends Commands {
         });
 
         const url = new URL(`/Marti/api/tls/signClient/v2`, this.api.url);
-        url.searchParams.append('clientUid', username + ' (ETL)');
+        url.searchParams.append('clientUid', opts.clientUid ?? `${username} (ETL)`);
         url.searchParams.append('version', '3');
 
         const res: {
