@@ -55,3 +55,77 @@ test('CoTCache - clear', () => {
 
     assert.equal(cache.size, 0);
 });
+
+function padded(uid: string, chars: number): string {
+    const xml = event(uid);
+    return xml.replace('</detail>', `<remarks>${'A'.repeat(chars - xml.length - 19)}</remarks></detail>`);
+}
+
+test('CoTCache - oldest entries are evicted past maxChars', () => {
+    const cache = new CoTCache({ maxChars: 2500 });
+
+    const first = cache.parse(padded('a', 1000));
+    cache.parse(padded('b', 1000));
+    assert.equal(cache.size, 2);
+    assert.equal(cache.chars, 2000);
+
+    cache.parse(padded('c', 1000));
+
+    assert.equal(cache.size, 2);
+    assert.equal(cache.chars, 2000);
+    assert.notEqual(cache.parse(padded('a', 1000)), first);
+});
+
+test('CoTCache - an event longer than maxChars is parsed but not cached', () => {
+    const cache = new CoTCache({ maxChars: 2500 });
+
+    cache.parse(padded('a', 1000));
+    const large = cache.parse(padded('b', 3000));
+
+    assert.equal(large.uid(), 'b');
+    assert.equal(cache.size, 1);
+    assert.equal(cache.chars, 1000);
+    assert.notEqual(cache.parse(padded('b', 3000)), large);
+    assert.equal(cache.misses, 3);
+});
+
+test('CoTCache - a reparsed expired entry is not counted twice', (t) => {
+    t.mock.timers.enable({ apis: ['Date'] });
+
+    const cache = new CoTCache({ ttl: 1000 });
+
+    cache.parse(padded('a', 1000));
+    t.mock.timers.tick(1001);
+    cache.parse(padded('a', 1000));
+
+    assert.equal(cache.size, 1);
+    assert.equal(cache.chars, 1000);
+});
+
+test('CoTCache - expired entries are removed without another parse', (t) => {
+    t.mock.timers.enable({ apis: ['Date', 'setTimeout'] });
+
+    const cache = new CoTCache({ ttl: 1000 });
+
+    cache.parse(padded('a', 1000));
+    t.mock.timers.tick(600);
+    cache.parse(padded('b', 1000));
+
+    t.mock.timers.tick(400);
+    assert.equal(cache.size, 1);
+    assert.equal(cache.chars, 1000);
+
+    t.mock.timers.tick(1000);
+    assert.equal(cache.size, 0);
+    assert.equal(cache.chars, 0);
+});
+
+test('CoTCache - clear resets retained characters', () => {
+    const cache = new CoTCache();
+
+    cache.parse(padded('a', 1000));
+    cache.clear();
+
+    assert.equal(cache.size, 0);
+    assert.equal(cache.chars, 0);
+});

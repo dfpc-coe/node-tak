@@ -12,6 +12,11 @@
 
 ### Pending
 
+### v12.53.0 - 2026-12-29
+
+- :bug: `CoTCache` was limited by entry count only and removed expired entries only when the next new event was parsed. It now retains at most `maxChars` characters of XML (default 64 MiB), parses an event longer than that without caching it, and removes expired entries on a timer, within two `ttl` of being parsed - Credit @tonghuaroot - BTY-2026-12-29-Shared-Message-Cache-Has-No-Size-Limit
+- :tada: Add `maxChars` to `CoTCacheOptions` and a `chars` getter to `CoTCache`
+
 ### v12.52.0 - 2026-12-29
 
 - :bug: `destroy()` keeps an `error` listener on the discarded socket so a late socket error, such as the peer closing before the TLS handshake completes, no longer throws an uncaught exception
