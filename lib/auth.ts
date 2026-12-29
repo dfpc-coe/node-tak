@@ -4,8 +4,7 @@ import crypto from 'node:crypto';
 import { Pool } from 'undici';
 import type { Dispatcher, RequestInit } from 'undici';
 import TAKAPI from './api.js';
-import stream2buffer  from './stream.js';
-import { encodeMultipartFormData } from './multipart.js';
+import { json, text } from 'node:stream/consumers';
 import { typed } from './utils/typed.js';
 
 type AuthFetchOptions = {
@@ -172,21 +171,9 @@ export class APIAuthCertificate extends APIAuth {
 
     // oxlint-disable-next-line typescript/no-explicit-any
     async fetch(api: TAKAPI, url: URL, opts: any): Promise<any> {
-        let req = typed<AuthFetchOptions>(opts);
+        const req = typed<AuthFetchOptions>(opts);
 
         const client = this.pool(api.url.origin);
-
-        if (typeof FormData !== 'undefined' && req.body instanceof FormData) {
-            const multipart = await encodeMultipartFormData(req.body);
-            req = {
-                ...req,
-                headers: {
-                    ...req.headers,
-                    ...multipart.headers
-                },
-                body: multipart.body
-            };
-        }
 
         const res = await client.request({
             // undici's Client.request requires a method - default to GET like fetch()
@@ -200,12 +187,8 @@ export class APIAuthCertificate extends APIAuth {
             body: res.body,
             // Make this similiar to the fetch standard
             headers: new Map(Object.entries(res.headers)),
-            text: async () => {
-                return String(await stream2buffer(res.body));
-            },
-            json: async (): Promise<unknown> => {
-                return JSON.parse(String(await stream2buffer(res.body)));
-            },
+            text: async () => text(res.body),
+            json: async () => json(res.body),
         };
     }
 }

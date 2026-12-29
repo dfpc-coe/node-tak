@@ -1,5 +1,11 @@
 import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import fs from 'node:fs';
+import fsp from 'node:fs/promises';
+import os from 'node:os';
+import nodePath from 'node:path';
 import mime from 'mime';
+import { FormData } from 'undici';
 import Err from '@openaddresses/batch-error';
 import Commands, { CommandOutputFormat, type ParsedArgs } from '../commands.js';
 import { TAKList } from './types.js';
@@ -256,7 +262,7 @@ export default class FileCommands extends Commands {
         keywords?: string[];
         mimetype?: string;
         groups?: string[];
-    }, body: Readable | Buffer): Promise<string> {
+    }, body: Readable | Buffer | Blob): Promise<string> {
         const url = new URL(`/Marti/sync/missionupload`, this.api.url);
         url.searchParams.append('filename', opts.name)
         url.searchParams.append('creatorUid', opts.creatorUid)
@@ -283,15 +289,22 @@ export default class FileCommands extends Commands {
             }
         }
 
-        const form = new FormData()
         const contentType = opts.mimetype || mime.getType(opts.name) || undefined;
         const file = await toBlob(body, contentType);
-        form.append('assetfile', file, opts.name);
 
-        return typed(await this.api.fetch(url, {
-            method: 'POST',
-            body: form
-        }));
+        try {
+            const form = new FormData()
+            form.append('assetfile', file.blob, opts.name);
+
+            const res: string = typed(await this.api.fetch(url, {
+                method: 'POST',
+                body: form
+            }));
+
+            return res;
+        } finally {
+            await file.cleanup();
+        }
     }
 
     /**
@@ -391,26 +404,39 @@ export default class FileCommands extends Commands {
     }
 }
 
-async function toBlob(body: Readable | Buffer, type?: string): Promise<Blob> {
+async function toBlob(body: Readable | Buffer | Blob, type?: string): Promise<{
+    blob: Blob;
+    cleanup: () => Promise<void>;
+}> {
+    if (body instanceof Blob) {
+        return {
+            blob: type && body.type !== type ? body.slice(0, body.size, type) : body,
+            cleanup: async () => {}
+        };
+    }
+
     if (body instanceof Buffer) {
-        const bytes = new Uint8Array(body);
-        return type ? new Blob([bytes], { type }) : new Blob([bytes]);
+        return {
+            blob: new Blob([typed<Uint8Array<ArrayBuffer>>(body)], type ? { type } : {}),
+            cleanup: async () => {}
+        };
     }
 
-    const chunks: Buffer[] = [];
-    const stream = typed<AsyncIterable<Buffer | string | Uint8Array>>(body);
+    const dir = await fsp.mkdtemp(nodePath.join(os.tmpdir(), 'node-tak-'));
+    const cleanup = async () => {
+        await fsp.rm(dir, { recursive: true, force: true });
+    };
 
-    for await (const chunk of stream) {
-        if (chunk instanceof Buffer) {
-            chunks.push(chunk);
-        } else if (typeof chunk === 'string') {
-            chunks.push(Buffer.from(chunk));
-        } else {
-            chunks.push(Buffer.from(chunk));
-        }
+    try {
+        const file = nodePath.join(dir, 'upload');
+        await pipeline(body, fs.createWriteStream(file, { flags: 'wx', mode: 0o600 }));
+
+        return {
+            blob: await fs.openAsBlob(file, type ? { type } : {}),
+            cleanup
+        };
+    } catch (err) {
+        await cleanup();
+        throw err;
     }
-
-    const buff = Buffer.concat(chunks);
-    const bytes = new Uint8Array(buff);
-    return type ? new Blob([bytes], { type }) : new Blob([bytes]);
 }

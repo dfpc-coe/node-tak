@@ -1,7 +1,7 @@
 import Err from '@openaddresses/batch-error';
 import { Static, TSchema, TUnknown } from "@sinclair/typebox";
 import { TypeCompiler } from "@sinclair/typebox/compiler";
-import { fetch, Response } from 'undici';
+import { fetch, FormData, Headers, Response } from 'undici';
 import type { RequestInfo, RequestInit } from 'undici';
 
 export class TypedResponse extends Response {
@@ -34,5 +34,14 @@ export default async function(
     input: RequestInfo,
     init?: RequestInit
 ): Promise<TypedResponse> {
+    if (init?.body instanceof FormData) {
+        // fetch() holds a whole FormData body in memory, a stream is sent as it is read
+        const encoded = new Response(init.body);
+        const headers = new Headers(init.headers);
+        headers.set('Content-Type', encoded.headers.get('content-type') || 'multipart/form-data');
+
+        init = { ...init, headers, body: encoded.body, duplex: 'half' };
+    }
+
     return new TypedResponse(await fetch(input, init));
 }

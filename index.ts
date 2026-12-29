@@ -2,6 +2,8 @@ import type { Static } from '@sinclair/typebox';
 import type { CoTOptions } from '@tak-ps/node-cot';
 import CoT, { CoTParser } from '@tak-ps/node-cot';
 import EventEmitter from 'node:events';
+import { StringDecoder } from 'node:string_decoder';
+import { setImmediate as immediate } from 'node:timers/promises';
 import type { TLSSocket } from 'node:tls';
 import tls from 'node:tls';
 
@@ -239,13 +241,14 @@ export default class TAK extends EventEmitter {
             });
 
             const framer = new CoTFramer(this.maxEventSize);
+            const decoder = new StringDecoder('utf8');
             const onData = async (data: Buffer): Promise<void> => {
                 if (client !== this.client || client.destroyed) return;
 
                 let events: string[];
                 try {
                     // Eventually Parse ProtoBuf
-                    events = framer.push(data.toString().replaceAll(REGEX_CONTROL, ''));
+                    events = framer.push(decoder.write(data).replaceAll(REGEX_CONTROL, ''));
                 } catch (err) {
                     client.destroy(err instanceof Error ? err : new Error(String(err)));
                     return;
@@ -459,7 +462,7 @@ export default class TAK extends EventEmitter {
             // Queue full — yield to let process() drain via I/O callbacks,
             // then retry on the next event loop turn.
             if (i < cots.length) {
-                await new Promise<void>((resolve) => { setImmediate(resolve); });
+                await immediate();
             }
         }
     }

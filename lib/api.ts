@@ -28,6 +28,7 @@ import Err from '@openaddresses/batch-error';
 import { TAKServerError, isHTML } from './utils/html-error.js';
 import * as auth from './auth.js';
 import { typed } from './utils/typed.js';
+import { FormData as UndiciFormData } from 'undici';
 
 type ErrorWithCause = Error & {
     code?: unknown;
@@ -222,8 +223,8 @@ export default class TAKAPI {
             ) {
                 req.body = JSON.stringify(req.body);
                 headers['Content-Type'] = 'application/json';
-            } else if (typeof FormData !== 'undefined' && req.body instanceof FormData) {
-                // Let fetch/undici set multipart headers and boundary automatically.
+            } else if (isFormData(req.body)) {
+                req.body = toUndiciFormData(req.body);
                 delete headers['Content-Type'];
             } else if (req.body instanceof URLSearchParams) {
                 headers['Content-Type'] = 'application/x-www-form-urlencoded'
@@ -279,6 +280,31 @@ function jsonErrorMessage(body: string | null): string | undefined {
     } catch {
         return undefined;
     }
+}
+
+type FormDataLike = {
+    entries(): Iterable<[string, string | File]>;
+};
+
+function isFormData(value: unknown): value is UndiciFormData | FormDataLike {
+    return value instanceof UndiciFormData
+        || Object.prototype.toString.call(value) === '[object FormData]';
+}
+
+function toUndiciFormData(value: UndiciFormData | FormDataLike): UndiciFormData {
+    if (value instanceof UndiciFormData) return value;
+
+    const form = new UndiciFormData();
+
+    for (const [name, entry] of value.entries()) {
+        if (typeof entry === 'string') {
+            form.append(name, entry);
+        } else {
+            form.append(name, entry, entry.name);
+        }
+    }
+
+    return form;
 }
 
 function isPlainObject(value: unknown): boolean {

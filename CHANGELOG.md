@@ -12,6 +12,17 @@
 
 ### Pending
 
+### v12.54.0 - 2026-12-29
+
+- :bug: A character of more than one byte that was split across two socket reads was replaced by `\uFFFD` characters in the received CoT. The socket is now decoded with `StringDecoder`
+- :rocket: Remove `lib/stream.ts` (`stream2buffer`) in favour of `node:stream/consumers`
+- :bug: Multipart uploads are now serialized by `undici` and the internal multipart encoder is removed. The internal encoder wrote CR and LF in a field name or file name as is; they are now written as `%0D` and `%0A` - Credit @tonghuaroot - BTY-2026-12-29-Upload-File-Name-Line-Breaks-Not-Encoded
+- :bug: `Files.uploadPackage` read a `Readable` body into memory in full and held about four copies of it. A `Readable` is now written to a private temporary file (directory `0700`, file `0600`, removed when the request ends) and sent from there, so memory use no longer grows with the size of the package - Credit @tonghuaroot - BTY-2026-12-29-Data-Package-Upload-To-TAK-Server-Held-In-Memory
+- :tada: `Files.uploadPackage` accepts a `Blob`, such as one from `fs.openAsBlob()`, which is sent without a temporary file
+- :rocket: A `FormData` body sent with password or token auth is streamed with chunked transfer encoding
+- :bug: `Files.uploadPackage` with password or token auth sent the text `[object FormData]` in place of the file
+- :rocket: `TAKAPI.fetch` accepts a `FormData` from `undici` or the Node.js built-in, and converts the built-in one
+
 ### v12.53.0 - 2026-12-29
 
 - :bug: `CoTCache` was limited by entry count only and removed expired entries only when the next new event was parsed. It now retains at most `maxChars` characters of XML (default 64 MiB), parses an event longer than that without caching it, and removes expired entries on a timer, within two `ttl` of being parsed - Credit @tonghuaroot - BTY-2026-12-29-Shared-Message-Cache-Has-No-Size-Limit
