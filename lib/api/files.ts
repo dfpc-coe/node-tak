@@ -394,10 +394,14 @@ export default class FileCommands extends Commands {
         try {
             res = await get('/Marti/api/files/config');
         } catch (err) {
-            if (!(err instanceof Err) || err.status !== 404) throw err;
+            if (!(err instanceof Err)) throw err;
 
-            // Older releases, 5.9-RELEASE-24 among them, serve it here
-            res = await get('/files/api/config');
+            // Older releases serve it here: 5.9-RELEASE-24 answers 404 above, 5.8-RELEASE105 answers 400
+            try {
+                res = await get('/files/api/config');
+            } catch (legacy) {
+                throw err.status === 404 ? legacy : err;
+            }
         }
 
         return typed(res);

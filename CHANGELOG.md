@@ -12,6 +12,10 @@
 
 ### Pending
 
+### v12.54.1 - 2026-12-31
+
+- :bug: `Files.config` fell back to `/files/api/config` only when `/Marti/api/files/config` answered 404. TAK Server 5.8-RELEASE105 answers 400 there, so the call failed. It now falls back on any HTTP error - Issue 55
+
 ### v12.54.0 - 2026-12-29
 
 - :bug: A character of more than one byte that was split across two socket reads was replaced by `\uFFFD` characters in the received CoT. The socket is now decoded with `StringDecoder`

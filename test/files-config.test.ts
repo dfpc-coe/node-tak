@@ -36,9 +36,30 @@ test('Files.config falls back to the older path on a 404', async () => {
     assert.deepEqual(asked, ['/Marti/api/files/config', '/files/api/config']);
 });
 
-test('Files.config does not fall back on any other error', async () => {
-    const { client, asked } = files(() => fail(401));
+test('Files.config falls back to the older path on the 400 of TAK Server 5.8-RELEASE105', async () => {
+    const { client, asked } = files((path) => path.startsWith('/Marti') ? fail(400) : { uploadSizeLimit: 400 });
+
+    assert.deepEqual(await client.config(), { uploadSizeLimit: 400 });
+    assert.deepEqual(asked, ['/Marti/api/files/config', '/files/api/config']);
+});
+
+test('Files.config reports the first error when neither path answers', async () => {
+    const { client, asked } = files((path) => path.startsWith('/Marti') ? fail(401) : fail(403));
 
     await assert.rejects(client.config(), { status: 401 });
+    assert.deepEqual(asked, ['/Marti/api/files/config', '/files/api/config']);
+});
+
+test('Files.config reports the error of the older path after a 404', async () => {
+    const { client, asked } = files((path) => path.startsWith('/Marti') ? fail(404) : fail(500));
+
+    await assert.rejects(client.config(), { status: 500 });
+    assert.deepEqual(asked, ['/Marti/api/files/config', '/files/api/config']);
+});
+
+test('Files.config does not fall back on an error that is not an HTTP answer', async () => {
+    const { client, asked } = files(() => { throw new TypeError('fetch failed'); });
+
+    await assert.rejects(client.config(), TypeError);
     assert.deepEqual(asked, ['/Marti/api/files/config']);
 });
